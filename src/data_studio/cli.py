@@ -1,0 +1,107 @@
+"""``data-studio`` command line.
+
+    data-studio label  --root <sessions> --classes <file> [...]   # web labeler
+    data-studio export --session <dir> [...] --out <dataset>       # labels → train/val/test
+
+Every ``label`` option can also come from an environment variable (shown in ``--help``).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from data_studio import __version__
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default)
+
+
+def label_parser(sub) -> argparse.ArgumentParser:
+    p = sub.add_parser("label", help="run the web labeler", description="Run the web labeler.")
+    p.add_argument("--host", default=_env("DATA_STUDIO_HOST", "127.0.0.1"),
+                   help="bind address (DATA_STUDIO_HOST, default 127.0.0.1; 0.0.0.0 opens it to the network)")
+    p.add_argument("--port", type=int, default=int(_env("DATA_STUDIO_PORT", "7860")), help="port (DATA_STUDIO_PORT, default 7860)")
+    p.add_argument("--root", default=_env("DATA_STUDIO_ROOT", "sessions"),
+                   help="folder of sessions to label (DATA_STUDIO_ROOT, default ./sessions)")
+    p.add_argument("--classes", default=_env("DATA_STUDIO_CLASSES"),
+                   help="class file: JSON list, JSON {classes, aliases} or one name per line (DATA_STUDIO_CLASSES, required)")
+    p.add_argument("--datasets", default=_env("DATA_STUDIO_DATASETS", "datasets"),
+                   help="where exported datasets go (DATA_STUDIO_DATASETS, default ./datasets)")
+    p.add_argument("--import-from", default=_env("DATA_STUDIO_IMPORT_FROM"),
+                   help="read-only folder of original sessions; 'Import' copies one into --root (DATA_STUDIO_IMPORT_FROM)")
+    p.add_argument("--detect-url", default=_env("DATA_STUDIO_DETECT_URL"),
+                   help="HTTP detection server for the 'http' drafter, e.g. http://127.0.0.1:8768 (DATA_STUDIO_DETECT_URL)")
+    p.add_argument("--yolo-model", default=_env("DATA_STUDIO_YOLO_MODEL", "yolo11n.pt"),
+                   help="default YOLO model: name or .pt/.onnx path (DATA_STUDIO_YOLO_MODEL, default yolo11n.pt)")
+    p.add_argument("--prompt", default=_env("DATA_STUDIO_PROMPT"),
+                   help="Grounding DINO prompt (DATA_STUDIO_PROMPT, default: built from the class names)")
+    p.add_argument("--include", default=_env("DATA_STUDIO_INCLUDE"),
+                   help="keep only drafts matching these comma-separated words (DATA_STUDIO_INCLUDE)")
+    p.add_argument("--exclude", default=_env("DATA_STUDIO_EXCLUDE"),
+                   help="drop drafts matching these comma-separated words (DATA_STUDIO_EXCLUDE)")
+    p.add_argument("--static-box", action="append", default=None, metavar="LABEL:x0,y0,x1,y1[@MATCH]",
+                   help="a box that is always at the same place (normalized coords) on images whose key contains MATCH; "
+                        "repeatable (DATA_STUDIO_STATIC_BOXES, separated by ';')")
+    p.add_argument("--train-command", default=_env("DATA_STUDIO_TRAIN_COMMAND"),
+                   help="command shown after an export; {data} = dataset folder, {name} = its name (DATA_STUDIO_TRAIN_COMMAND)")
+    p.add_argument("--sam2-checkpoint", default=_env("SAM2_CHECKPOINT", "models/sam2/sam2.1_hiera_tiny.pt"),
+                   help="SAM2 checkpoint (SAM2_CHECKPOINT, default models/sam2/sam2.1_hiera_tiny.pt)")
+    p.add_argument("--sam2-config", default=_env("SAM2_CONFIG", "configs/sam2.1/sam2.1_hiera_t.yaml"),
+                   help="SAM2 config (SAM2_CONFIG)")
+    p.add_argument("--sam-checkpoint", default=_env("SAM_CHECKPOINT", "models/sam/sam_vit_b_01ec64.pth"),
+                   help="SAM1 checkpoint (SAM_CHECKPOINT, default models/sam/sam_vit_b_01ec64.pth)")
+    p.add_argument("--sam-model-type", default=_env("SAM_MODEL_TYPE", "vit_b"), help="SAM1 model type (SAM_MODEL_TYPE)")
+    return p
+
+
+def run_label(args) -> None:
+    from data_studio.classes import default_prompt, load_classes
+    from data_studio.drafters.sam import SamRefiner
+    from data_studio.labeling.labels import StaticBox
+    from data_studio.labeling.server import Config, Drafters, serve
+
+    if not args.classes:
+        sys.exit("data-studio: --classes <file> is required (JSON list, JSON {classes, aliases} or one name per line)")
+    try:
+        classes, aliases = load_classes(args.classes)
+        specs = args.static_box if args.static_box is not None else [s for s in _env("DATA_STUDIO_STATIC_BOXES").split(";") if s.strip()]
+        statics = [StaticBox.parse(spec.strip()) for spec in specs]
+    except (OSError, ValueError) as error:
+        sys.exit(f"data-studio: {error}")
+    unknown = [s.label for s in statics if s.label not in classes]
+    if unknown:
+        sys.exit(f"data-studio: static box labels are not classes: {', '.join(unknown)}")
+    here = Path.cwd()
+    absolute = lambda text: (here / Path(text).expanduser()).resolve()  # noqa: E731
+    root = absolute(args.root)
+    if not root.is_dir():
+        sys.exit(f"data-studio: no such folder: {root} (--root)")
+    config = Config(root=root, classes=classes, aliases=aliases, datasets=absolute(args.datasets),
+                    import_from=absolute(args.import_from) if args.import_from else None,
+                    prompt=args.prompt or default_prompt(classes), include=args.include, exclude=args.exclude,
+                    static_boxes=statics, train_command=args.train_command)
+    sam = SamRefiner(str(absolute(args.sam2_checkpoint)), args.sam2_config, str(absolute(args.sam_checkpoint)), args.sam_model_type)
+    serve(args.host, args.port, config, Drafters(args.yolo_model, args.detect_url, sam))
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(prog="data-studio", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", action="version", version=f"data-studio {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+    label_parser(sub)
+    sub.add_parser("export", help="export session labels as train/val/test", add_help=False)
+    args, rest = parser.parse_known_args(argv)
+    if args.command == "export":
+        from data_studio.labeling.export import main as export_main
+        export_main(rest)
+    else:
+        parser.parse_args(argv)
+        run_label(args)
+
+
+if __name__ == "__main__":
+    main()

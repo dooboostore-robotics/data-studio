@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-studio"
+version = "0.0.1"
+description = "Build and curate robot learning data — detection labels with model drafts today; imitation-learning episodes and supervised datasets next."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "dooboostore" }]
+dependencies = ["Pillow"]
+
+[project.optional-dependencies]
+# Drafters and SAM pull in torch. ./run.sh installs torch first for your machine (CUDA / CPU / macOS).
+yolo = ["ultralytics"]
+groundingdino = ["torch", "transformers>=4.38"]
+sam = ["segment-anything", "opencv-python-headless", "numpy"]
+# SAM2 itself is not on PyPI: ./run.sh installs it from github.com/facebookresearch/sam2 when this extra is chosen.
+sam2 = ["hydra-core", "iopath", "opencv-python-headless", "numpy"]
+all = ["data-studio[yolo,groundingdino,sam]"]
+
+[project.scripts]
+data-studio = "data_studio.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/dooboostore-robotics/data-studio"
+Issues = "https://github.com/dooboostore-robotics/data-studio/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"data_studio.web" = ["*.html"]
