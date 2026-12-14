@@ -1,0 +1,9 @@
+{
+  "classes": ["cup/mug", "cup/paper", "bottle/plastic", "box/cardboard", "obstacle/gripper"],
+  "aliases": {
+    "paper cup": "cup/paper",
+    "cup": "cup/mug",
+    "bottle": "bottle/plastic",
+    "box": "box/cardboard"
+  }
+}

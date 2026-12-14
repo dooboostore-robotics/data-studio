@@ -1,155 +1,184 @@
-# labeler — bbox labels for session images
+# data-studio
 
-Goal: quickly put **detector ground-truth boxes** on images from data-maker sessions (real-robot maker · simulator engine-simulator-detector)
-and export them as a training dataset that `ml/detector/train.py` reads.
+Build and curate robot learning data — detection labels with model drafts today; imitation-learning episodes and supervised datasets next.
 
-Why: drawing boxes from scratch is slow. A model (Grounding DINO · YOLO · our detector) drafts them,
-and a person corrects them and just marks them **reviewed**. Images within one step are nearly identical, so copying the previous image's labels is mostly right.
+A model drafts the boxes, a person corrects them and marks the image reviewed, and the reviewed images are exported
+as a train / val / test dataset. It runs as a small local web app (Python standard library server, one HTML page).
 
-- Server: `data-maker/labeler/labeler.py` (standard library `http.server`) · UI: `data-maker/labeler/labeler.html`
-- Address: `http://127.0.0.1:7860/` (default `--host 127.0.0.1` — use `--host 0.0.0.0` to open it from another computer)
-- Storage: `<session>/labels.jsonl`
+- **Any robot, any camera.** Input is a [session folder](docs/session-format.md): images in step / camera folders, or
+  just a folder of photos. Any robot can feed data-studio by writing that format; the collectors in
+  [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/recycling-ws/data-maker)
+  are reference collectors.
+- **Your classes.** The class list comes from a file you pass (`--classes`); nothing is built in.
+- **Pluggable drafters.** Grounding DINO (text prompt), YOLO (ultralytics, COCO or your own weights), any detection
+  server over HTTP (`--detect-url`, e.g. the detector you are training), and SAM2 / SAM to refine a box into a mask.
 
-## Install (once)
-
-```bash
-./data-maker/labeler/setting-venv.sh              # auto: CUDA if NVIDIA is present, otherwise CPU (--cpu · --cuda)
-./data-maker/labeler/setting-venv.sh --with-sam   # adds SAM1 (segment-anything)
-./data-maker/labeler/setting-venv.sh --with-sam2  # adds SAM2 (facebookresearch/sam2, git clone)
-```
-
-- venv: `data-maker/labeler/.venv` (change with `SRF_LABELER_VENV`). Python defaults to `python3.12` (`PYTHON=`).
-- If `ml/.venv` exists, torch · transformers are used from it via a `.pth` file (saves disk). Otherwise they are installed into this venv.
-- Installed into this venv: `ultralytics` (+ optional SAM). See `requirements.txt`.
-- SAM checkpoints placed at these paths work without environment variables (they are not in git):
-  - `artifacts/models/sam2/sam2.1_hiera_tiny.pt` (<https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt>)
-  - `artifacts/models/sam/sam_vit_b_01ec64.pth` (<https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth>)
-
-## Run · stop
+## Quick start
 
 ```bash
-./data-maker/run-labeler.sh                                 # = data-maker/labeler/run-labeler.sh
-./data-maker/labeler/run-labeler.sh --port 7861 --root artifacts/data-maker
-./data-maker/stop-labeler.sh                                # also accepts --port N
+git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-studio && ./run.sh --root examples --classes examples/classes.json
+# → http://127.0.0.1:7860/
 ```
 
-| Argument / environment variable | Default | Meaning |
+`run.sh` creates `.venv` on the first run (with [uv](https://github.com/astral-sh/uv) if present, else
+`python -m venv`), installs data-studio with the YOLO and Grounding DINO drafters — torch is picked for your machine:
+CUDA when `nvidia-smi` works on Linux, else CPU (`TORCH=cuda|cpu` to force) — and starts the labeler. Later runs start
+right away. Stop it with Ctrl+C or `./stop.sh` (`--port N`).
+
+| `run.sh` environment | Default | Meaning |
 |---|---|---|
-| `--host` · `--port` | `127.0.0.1` · `7860` | Server address |
-| `--root` | `artifacts/data-maker` | Parent folder of sessions (also changeable in the UI's "루트" (Root) field) |
-| `--yolo-model` / `SRF_LABELER_YOLO` | `yolo11n.pt` | Default YOLO model (name or `.pt`/`.onnx` path) |
-| `--sam2-checkpoint` · `--sam2-config` / `SAM2_CHECKPOINT` · `SAM2_CONFIG` | default path above · `configs/sam2.1/sam2.1_hiera_t.yaml` | SAM2 |
-| `--sam-checkpoint` / `SAM_CHECKPOINT` | default path above | SAM1 |
-| `SRF_LABELER_PYTHON` | `data-maker/labeler/.venv/bin/python` | Python used by run-labeler.sh |
-| `SRF_LABELER_INCLUDE` | `can, pet, paper, bin, tag, cardboard` | What to keep from auto-labeling |
-| `SRF_LABELER_EXCLUDE` | `round box` | What to drop from auto-labeling |
-| `SRF_LABELER_GRIPPER_DETECT` | `1` | Add a fixed `obstacle/gripper` box to D435 images |
-| `SRF_LABELER_MATCHA_GREEN_RATIO` | `0.5` | Green ratio at which a choco paper carton is switched to matcha |
+| `DATA_STUDIO_EXTRAS` | `yolo,groundingdino` | What to install: `yolo`, `groundingdino`, `sam`, `sam2`. Empty (`DATA_STUDIO_EXTRAS=`) = no models — small and quick, enough with `--detect-url`. Changing it reinstalls. |
+| `DATA_STUDIO_VENV` | `.venv` | Where the environment lives |
+| `PYTHON` | `python3` | Interpreter for the environment (≥ 3.10) |
+| `TORCH` · `TORCH_INDEX_URL` | `auto` · `…/whl/cu128` | torch build and CUDA wheel index |
+| `DATA_STUDIO_REUSE_SITE` | — | A `site-packages` folder of another environment to reuse torch etc. from (saves disk) |
 
-## Which sessions show up — only working copies in `labeling/`
+### With pip
+
+```bash
+pip install "data-studio[yolo,groundingdino] @ git+https://github.com/dooboostore-robotics/data-studio.git"
+data-studio label --root ./sessions --classes ./classes.json
+data-studio export --session ./sessions/run_1 ./sessions/run_2 --out ./datasets/v1
+python -m data_studio --help
+```
+
+Extras: `yolo` (ultralytics), `groundingdino` (transformers + torch), `sam` (segment-anything), `sam2` (its
+dependencies — SAM2 itself is installed from GitHub by `run.sh`; with pip:
+`pip install --no-build-isolation --no-deps git+https://github.com/facebookresearch/sam2.git`), `all`. Without extras
+the labeler still runs: hand labeling, copying the previous image's boxes, the HTTP drafter and export.
+
+## Classes
+
+`--classes` takes one of:
 
 ```text
-artifacts/data-maker/
-├── engines/<engine>/<session>/     engine originals — the labeler neither opens nor writes them
-└── labeling/<session>/             working copies the labeler opens
+cup/mug            # text: one class per line
+bottle/plastic
 ```
 
-Goal: human-reviewed labels must survive even if an engine is rerun and overwrites its originals. That's why originals and working copies are separate.
+```json
+["cup/mug", "bottle/plastic"]
+```
 
-- Session list = folders under `<root>/labeling/` (up to three levels deep) that contain `session.json` or `frames.jsonl`.
-- **가져오기** (Import): pick a session under `<root>/engines/` and copy it whole to `labeling/<name>`. Refused if the name already exists (never overwrites). The copy records the original's location in `imported_from.txt`.
-- **원본 복구 · 전체 원본 복구** (Restore original · Restore all originals): revert an imported session's labels to the original `labels.jsonl` (some images or all).
-- Real-photo maker sessions can't be imported (only sessions under `engines/` are accepted) → run maker with `--out artifacts/data-maker/labeling` or move the session folder into `labeling/`.
+```json
+{"classes": ["cup/mug", "cup/paper", "bottle/plastic"],
+ "aliases": {"paper cup": "cup/paper", "cup": "cup/mug", "bottle": "bottle/plastic"}}
+```
 
-## Auto-label models
+A `category/name` form is common: `category` is stored next to the class in the labels. Drafters produce their own
+words (a Grounding DINO phrase, a COCO name); a word becomes a class when it is a class name, contains an alias
+(checked in file order), has the same words as a class (or its part after `/`), or names a category (its first class).
+Anything else is dropped rather than guessed. See [`examples/classes.json`](examples/classes.json).
 
-| Choice | Use | Notes |
+## Options
+
+`data-studio label --help` lists them all; each also reads an environment variable.
+
+| Option | Environment | Default | Meaning |
+|---|---|---|---|
+| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | Folder of sessions to label (also editable in the UI) |
+| `--classes` | `DATA_STUDIO_CLASSES` | required | Class file (above) |
+| `--datasets` | `DATA_STUDIO_DATASETS` | `./datasets` | Where exports go: `<datasets>/<name>/{train,val,test}/labels.jsonl` |
+| `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | Address (`0.0.0.0` opens it to the network — there is no login) |
+| `--import-from` | `DATA_STUDIO_IMPORT_FROM` | off | Read-only folder of original sessions; **Import** copies one into `--root` |
+| `--detect-url` | `DATA_STUDIO_DETECT_URL` | off | Detection server for the HTTP drafter, e.g. `http://127.0.0.1:8768` |
+| `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO weights: name or `.pt` / `.onnx` path |
+| `--prompt` | `DATA_STUDIO_PROMPT` | from the class names | Grounding DINO prompt |
+| `--include` · `--exclude` | `DATA_STUDIO_INCLUDE` · `DATA_STUDIO_EXCLUDE` | — | Keep only / drop drafts matching these comma-separated words (also editable in the UI) |
+| `--static-box LABEL:x0,y0,x1,y1[@MATCH]` | `DATA_STUDIO_STATIC_BOXES` (`;`-separated) | — | Something always at the same place, e.g. a gripper under a wrist camera (below). Repeatable. |
+| `--train-command` | `DATA_STUDIO_TRAIN_COMMAND` | — | Shown after an export, ready to copy; `{data}` = the dataset folder, `{name}` = its name |
+| `--sam2-checkpoint` · `--sam2-config` | `SAM2_CHECKPOINT` · `SAM2_CONFIG` | `models/sam2/sam2.1_hiera_tiny.pt` · `configs/sam2.1/sam2.1_hiera_t.yaml` | SAM2 ([tiny checkpoint](https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt)) |
+| `--sam-checkpoint` · `--sam-model-type` | `SAM_CHECKPOINT` · `SAM_MODEL_TYPE` | `models/sam/sam_vit_b_01ec64.pth` · `vit_b` | SAM1 fallback ([vit_b checkpoint](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth)) |
+
+Relative paths are relative to the current directory. Models are loaded on first use; the device order is CUDA → MPS
+→ CPU. `GET /api/health` shows each drafter's state.
+
+## Drafters
+
+| Drafter | Use | Notes |
 |---|---|---|
-| **Grounding DINO** | Box drafts from a text prompt | `IDEA-Research/grounding-dino-tiny`, downloaded on first use |
-| **YOLO** | Box drafts | Ultralytics. If names are our classes (`can/coca_cola_250ml` form) they are used as is; COCO names are mapped for a few and the rest dropped |
-| **Our detector** | Emits our variants directly | `artifacts/models/detector/<version>/detector.onnx` (reuses `tools/detector.py`) |
-| **SAM2 / SAM1** | Refines a selected box into a mask (not an auto-detector) | `SAM로 다듬기` (Refine with SAM) · `R`. With the install + checkpoint, it also fills an outline (polygon) for every auto-labeled box |
+| **Grounding DINO** | Boxes from a text prompt — no training needed | `IDEA-Research/grounding-dino-tiny`, downloaded on first use |
+| **YOLO** | Boxes from ultralytics weights | A model trained on your classes is used as is; COCO names go through aliases |
+| **Detection server (HTTP)** | Boxes from any model behind an HTTP endpoint | [Protocol](docs/http-drafter.md). Typical loop: label a little, train, serve, let it draft the rest. |
+| **SAM2 / SAM** | Refines a selected box into a mask (`Refine with SAM`, `R`) | Tighter box, outline (`polygon`) and orientation. When configured, every drafted box also gets an outline. |
 
-Device order is CUDA → MPS → CPU. The class list is read as-is from `CLASSES` in `ml/detector/train.py` (falls back to a built-in list if it can't be read).
-Model status: `backends` in `GET /api/health`.
+Cleanup after drafting (server side): include / exclude lists (substring match on class, category and the drafter's
+own word); a big box that encloses a smaller one is dropped (checkbox); near-duplicates keep the best score.
+Filtered-out boxes are shown as grey dashed lines — right-click one to use it anyway or add it to the include list.
 
-### Cleanup after auto-labeling (server)
-
-- **Include / exclude lists**: if an include list is set, only matches are kept; anything matching the exclude list is dropped (substring match on `variant` · `category` · original word).
-- **Box inside box**: when a large box encloses a smaller one, the large one is dropped (turn off with a checkbox).
-- **Duplicates in the same spot**: of nearly identical boxes, only the highest-scoring one is kept.
-- **Remove gripper-finger false positives** (D435 `rs_color` only): drops boxes stuck to the gripper area at the bottom of the image.
-- **Add gripper box** (D435 `rs_color` only): adds one fixed `obstacle/gripper` box (normalized 0.28,0.46 ~ 1.0,1.0).
-- **Choco/matcha**: decided by the green ratio inside the paper-carton box.
-- Filtered-out boxes are shown as gray dashed lines (not saved). Right-click → `이 박스 쓰기` (Use this box) · `포함 목록에 추가` (Add to include list).
+**Static boxes.** `--static-box obstacle/gripper:0.28,0.46,1,1@/rs_color/` describes something that is always in the
+same place on images whose key contains `/rs_color/` (normalized coordinates). When drafting such an image, drafted
+boxes that sit mostly inside that region and reach its bottom edge are dropped (models love to see objects in a
+gripper), and one fixed box with that class is added (the **Add static boxes** checkbox). The label must be a class.
 
 ## Workflow
 
-1. Choose the session · camera (RealSense color / Pi color) · step · view (all / unlabeled / unreviewed / reviewed).
-2. Set `새 사진` (New image) to `이전 라벨 복사 (없으면 자동)` (Copy previous labels, else auto).
-3. First image: **자동 라벨 (A)** (Auto-label) → fix boxes and classes → **Enter** (save as reviewed + next unreviewed image).
-4. Next image: the previous labels are already copied. Drag only the boxes that shifted, or nudge with `Shift+arrow` (1px) → **Enter**.
-5. When a list is done, **전체 검수완료** (Mark all reviewed) marks the current filter's unreviewed images as reviewed with their boxes as is.
-6. For many images, **미라벨·미검수 전체 자동 (Shift+A)** (Auto-label all unlabeled/unreviewed) — skips reviewed and hand-edited (`edited`) images.
+1. Pick the session, camera, step and view (all / unlabeled / unreviewed / reviewed).
+2. Set *new image* to **Copy previous (else auto)**.
+3. First image: **Auto label (A)** → fix boxes and classes → **Enter** (saved as reviewed, on to the next unreviewed image).
+4. Next image: the previous boxes are already copied. Drag the ones that moved, or nudge with `Shift+arrow` → **Enter**.
+5. **Review all** marks the unreviewed images of the current view as reviewed with their boxes as they are.
+6. For many images, **Auto all unlabeled/unreviewed (Shift+A)** — skips reviewed and hand-edited images.
 
-Saving: auto and copy results and manual edits are saved immediately (review state unchanged). `S` · save · `Enter` · `✓ 검수·다음` (Review · next) save as **reviewed**.
-List dots: green = reviewed, orange = auto/copy untouched, gray = no labels.
+Drafts, copies and edits are saved immediately without changing the review state; `S`, **Save**, `Enter` and
+**✓ Review & next** save as reviewed. List dots: green = reviewed, orange = draft, grey = no labels.
 
-Keys: `Enter` review · next unreviewed · `Shift+Enter` review · immediately next · `←/p` `→/n` previous · next · `a` auto · `Shift+A` auto all · `c` copy previous · `s` save ·
-`r` SAM · `Delete` delete box · `Tab` next box · `1~9,0` class · `Ctrl+Z` undo · `L` lying/upright · `[` `]` long axis ∓5° · `Shift+L` clear angle ·
-wheel zoom · middle button/Space+drag pan · `f` original size · `Esc` deselect · right-click a box = class menu.
+Keys: `Enter` review · next unreviewed · `Shift+Enter` review · next · `←/p` `→/n` previous · next · `a` auto ·
+`Shift+A` auto all · `c` copy previous · `s` save · `r` SAM · `Delete` delete box · `Tab` next box · `1`–`9`, `0` class ·
+`Ctrl+Z` undo · `L` lying / upright · `[` `]` long axis ∓5° · `Shift+L` clear angle · wheel zoom ·
+middle button / Space+drag pan · `f` original size · `Esc` deselect · right-click a box = class menu.
 
-### Orientation (lying · long axis)
+**Orientation.** Lying objects carry `lying` and `axis_deg` (pink line): set from the SAM mask shape, or by hand (`L`,
+`[` `]`, drag the line end). **Set directions** fills the default facing from the long axis.
+**Faces.** Labels with a camera and 3D object poses (from a simulator) show each object's faces in color.
 
-Lying objects have a grasp direction, so each box carries `lying` · `axis_deg` (pink line).
-When refining with SAM it is set from the mask shape (PCA); it can also be changed by hand (`L` · `[` `]` · drag the line end). Auto-labeling leaves orientation empty when there is no mask.
-The **방향 자동** (Auto orientation) button fills the default facing (front/top) based on the long axis.
+**Import and restore.** With `--import-from`, **Import** copies an original session into `--root` (never overwriting)
+and remembers where it came from; **Restore original** / **Restore all** put the original labels back. Originals are
+never opened for editing — re-running a collector that overwrites them cannot destroy reviewed labels.
 
-### Face display (simulator sessions)
+## Export
 
-If a label has a 3D pose (`world` · `yaw` · `roll` · `camera`), the object's faces (front/back/left/right/top/bottom) are drawn in color.
-Real-photo labels don't have these values, so only the face display is missing. When a person saves, `direction` · `world` · `yaw` · `roll` · `camera_xyz` of the same box (IoU ≥ 0.5) are kept.
-
-## Storage format — `<session>/labels.jsonl`
-
-```json
-{"image":"01_forward/rs_color/0001.jpg","width":640,"height":360,
- "objects":[{"category":"can","variant":"can/coca_cola_250ml","bbox":[120,210,178,290],
-             "visible":true,"visible_ratio":1.0,"score":0.42,"lying":true,"axis_deg":30.0,
-             "polygon":[[x,y],...]}],
- "source":"labeler"}
-```
-
-- `bbox`: original pixels `[x0,y0,x1,y1]`. `polygon`: visible outline (original pixels, optional).
-- `source`: `labeler` = reviewed by a person, `auto` = auto/copy untouched. `edited: true` = edited by hand.
-- `axis_deg`: long axis measured from screen +x toward +y (down), `(-90, 90]`. `null` if upright or unknown.
-- Before saving, the existing file is kept as `labels.jsonl.bak`. A corrupt file is moved to `labels.jsonl.broken` and a fresh one is started.
-
-## Exporting training data
-
-**학습 데이터 만들기** (Build training data) at the top of the screen: pick sessions, set a name (default: next free `vN`) and **내보내기** (Export) →
-produces `artifacts/datasets/data-maker/<name>/{train,val,test}/labels.jsonl`, box counts per class, and the training command (**학습 명령 복사**, Copy training command).
-By default only reviewed images are included; turn on the include-unreviewed option to include all. An existing name is never overwritten.
-
-Same thing from a terminal:
+**Export dataset** at the top: pick sessions, a name (default: the next free `vN`) → `<datasets>/<name>/{train,val,test}/labels.jsonl`,
+boxes per class, and the `--train-command` filled in. Only reviewed images by default (a checkbox includes drafts).
+An existing name is never overwritten. From a terminal:
 
 ```bash
-data-maker/labeler/.venv/bin/python data-maker/labeler/export.py \
-  --session artifacts/data-maker/labeling/session_A artifacts/data-maker/labeling/sim_v13 \
-  --out artifacts/datasets/data-maker/v1          # --all: also include unreviewed (source=auto)
-
-ml/.venv/bin/python ml/detector/train.py --data artifacts/datasets/data-maker/v1 \
-  --out artifacts/ml/detector/runs/dm-v1 --epochs 40
+data-studio export --session sessions/run_1 sessions/run_2 --out datasets/v1     # --all: include drafts
 ```
 
-- The split is **by step (folder)**: steps in a session are counted in name order; `index % 10 == 8` → val, `== 9` → test, the rest train.
-  Images within one step are nearly identical, so splitting per image would let val/test copy train.
-- Labels whose image file was deleted are dropped. `image` is written as an absolute path.
-- The gripper (`obstacle/gripper`) is a training class. Every D435 image needs a gripper box, or the model wrongly learns it as "not a gripper".
+- Split **by step** (the first folder of the image key): steps are counted in name order per session, `index % 10 == 8` → val,
+  `== 9` → test, the rest train. Images within a step are nearly identical, so a per-image split would leak train into val/test.
+- Each line is the label row with `image` as an absolute path ([fields](docs/session-format.md#labelsjsonl)).
+  Labels whose image is gone are dropped.
 
-To make a trained model available to the detection server and labeler, put `detector.onnx` etc. in `artifacts/models/detector/<version>/` (`tools/detector.py` treats any folder with a `detector.onnx` as a model).
+## Layout
 
-## Limitations
+```text
+src/data_studio/
+├── cli.py            data-studio label | export
+├── classes.py        class files, matching drafter words to classes
+├── labeling/         detection labeling: server (HTTP API), sessions, label geometry, export
+├── drafters/         grounding_dino · yolo · http · sam
+└── web/labeler.html  the UI
+docs/                 session format, HTTP drafter protocol
+examples/             classes.json, a minimal session
+tests/                unittest, no extra dependencies
+```
 
-- Auto-labels are drafts. Small AprilTags and occluded objects get missed.
-- Only the session's `*/rs_color` · `*/pi_color` images are read. Depth is only shown alongside, from `rs_depth_vis`.
+## Roadmap
+
+- Imitation-learning episodes: review, trim and annotate demonstrations; export in LeRobot format (e.g. for SmolVLA).
+- Other supervised-learning datasets built from the same sessions.
+
+## Development
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)
