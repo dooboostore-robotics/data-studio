@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, urlparse
 from PIL import Image
 
 HERE = Path(__file__).resolve()
-WS = HERE.parents[2]  # srf-recycling-ws (data-maker/labeler/ 아래)
+WS = HERE.parents[2]  # recycling-ws (data-maker/labeler/ 아래)
 sys.path.append(str(WS / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export as dataset_export  # noqa: E402  (같은 폴더: 세션 라벨 → train.py 데이터셋)
