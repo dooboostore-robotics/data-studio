@@ -5,6 +5,8 @@ Build and curate robot learning data — detection labels with model drafts toda
 A model drafts the boxes, a person corrects them and marks the image reviewed, and the reviewed images are exported
 as a train / val / test dataset. It runs as a small local web app (Python standard library server, one HTML page).
 
+![The labeler on a simulator dataset (srf-examples recycling-ws, 4,561 images): oriented boxes with front / back / top faces for a can, a crushed can and a cardboard box, drafted by a model and waiting for review](docs/images/labeler.jpg)
+
 - **Any robot, any camera.** Input is a [session folder](docs/session-format.md): images in step / camera folders, or
   just a folder of photos. Any robot can feed data-studio by writing that format; the collectors in
   [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/recycling-ws/data-maker)
