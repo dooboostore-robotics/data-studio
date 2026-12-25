@@ -103,8 +103,10 @@ class Pictures:
 
     def block(self, recording: Path, number: int) -> dict:
         """{topic: [time]} of the full pictures in [number, number + 1) * BLOCK seconds."""
-        cameras = self.overview(recording)["cameras"]
-        start = number * BLOCK
+        overview = self.overview(recording)
+        cameras, start = overview["cameras"], number * BLOCK
+        if not (0 <= number and start <= overview["end"]):  # before 0, --start and --end of srf mean "all of it"
+            raise ValueError(f"no block {number} in this recording")
 
         def make(folder: Path) -> dict:
             times: dict[str, list] = {t: [] for t in cameras}

@@ -162,6 +162,10 @@ class ServerTest(Folder):
         self.assertEqual(self.ask("POST", "/api/episodes", body)[0].status, 409)
         self.assertEqual(self.ask("GET", "/api/recording?name=../a.mcap")[0].status, 400)
         self.assertEqual(self.ask("GET", "/api/block?name=a.mcap&block=0")[0].status, 200)
+        asked = len(self.server.config.pictures.srf.asked)
+        for number in (-1, 1, 10**9):  # the recording is 1.9 s long
+            self.assertEqual(self.ask("GET", f"/api/block?name=a.mcap&block={number}")[0].status, 400, number)
+        self.assertEqual(len(self.server.config.pictures.srf.asked), asked, "srf is not even asked")
         page = self.ask("GET", "/")[0]
         self.assertNotIn("unsafe-eval", page.headers["Content-Security-Policy"])
         self.assertIn("script-src 'self';", page.headers["Content-Security-Policy"])
