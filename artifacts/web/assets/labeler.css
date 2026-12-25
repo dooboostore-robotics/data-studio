@@ -83,3 +83,4 @@ main { flex:1; min-width:0; display:flex; flex-direction:column; background:#0a0
 #exclude, #include { width:250px; }
 /* parts whose children stand in the layout themselves */
 data-labeler, frame-list, label-canvas, label-settings, popup-menu, import-window, dataset-window { display:contents; }
+#sessionMeta { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }  /* gives way to the language list */

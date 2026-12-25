@@ -56,5 +56,8 @@ test('Korean, and names from outside are only ever text', async () => {
     server.says.fail = '';
     assert.ok((await page.evaluate("document.querySelector('#status').textContent")).includes(NASTY), 'the error is said, as text');
     assert.equal(await page.evaluate('window.hit ?? 0'), 0);
+    await page.evaluate("(() => { const s = document.querySelector('#language'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await sleep(1500);
+    assert.deepEqual(await page.evaluate("[document.querySelector('#exportBtn').textContent, document.querySelector('#language').value, location.search]"), ['Export dataset', 'en', '?lang=en']);
   } finally { await page.close(); }
 });

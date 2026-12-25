@@ -75,6 +75,7 @@ export default (w: Window & typeof globalThis) => {
           ${button('exportBtn', 'export', tr('data-studio.common.export_dataset'), tr('data-studio.labeler_page.export_reviewed_labels_as_a'))}
           <select id="sessionSel"></select>
           <span id="sessionMeta" class="meta">${tr('data-studio.common.select_a_session')}</span>
+          <language-select></language-select>
         </header>
         <div id="app">
           <aside><frame-list></frame-list></aside>

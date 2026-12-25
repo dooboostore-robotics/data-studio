@@ -60,6 +60,7 @@ export default (w: Window & typeof globalThis) => {
         <header>
           <strong>data-<span>studio</span></strong>
           <span id="said" role="status"></span>
+          <language-select></language-select>
           <button type="button" data-do="export" disabled>${tr('data-studio.common.export')}</button>
         </header>
         <main>

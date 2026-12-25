@@ -16,6 +16,7 @@ history, and became a stand-alone tool.
 - The pages have the same shape as the viewer of [srf-viz](https://github.com/dooboostore-robotics/srf-viz): `artifacts/web/{src,assets,dist}` and
   `artifacts/lang/*.yaml`. The labeler is TypeScript with Simple Web Component now, speaks Korean too, and is served with the
   content security policy of the editor. It looks and works as before.
+- Both pages have a language list at the top; the browser keeps the choice.
 - Labeler: switching the faces off takes them off the picture at once, not at the next change.
 
 ### Added

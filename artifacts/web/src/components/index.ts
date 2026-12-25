@@ -8,8 +8,9 @@ import FrameList from './FrameList.ts';
 import ImportWindow from './ImportWindow.ts';
 import LabelCanvas from './LabelCanvas.ts';
 import LabelSettings from './LabelSettings.ts';
+import LanguageSelect from './LanguageSelect.ts';
 import PiecePanel from './PiecePanel.ts';
 import PopupMenu from './PopupMenu.ts';
 import SideHandle from './SideHandle.ts';
 
-export const componentFactories: ((w: any) => unknown)[] = [PickList, TimeLine, BoxList, CameraView, DatasetWindow, ExportWindow, FrameList, ImportWindow, LabelCanvas, LabelSettings, PiecePanel, PopupMenu, SideHandle];
+export const componentFactories: ((w: any) => unknown)[] = [PickList, TimeLine, BoxList, CameraView, DatasetWindow, ExportWindow, FrameList, ImportWindow, LabelCanvas, LabelSettings, LanguageSelect, PiecePanel, PopupMenu, SideHandle];
