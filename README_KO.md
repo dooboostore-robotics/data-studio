@@ -210,9 +210,10 @@ src/data_studio/
 ├── classes.py        클래스 파일, 초안 모델 단어를 클래스에 맞추기
 ├── labeling/         검출 라벨링: 서버(HTTP API), 세션, 라벨 기하, 내보내기
 ├── studio/           편집기: 서버, 녹화 읽기, 자른 자리, LeRobot 내보내기
-├── drafters/         grounding_dino · yolo · http · sam
-└── web/              labeler.html, studio/ (빌드한 편집기 화면)
-web/                  편집기 화면의 소스 (TypeScript, 고칠 때만 필요)
+├── page.py           빌드한 화면을 내준다
+└── drafters/         grounding_dino · yolo · http · sam
+artifacts/web/        화면: src 와 assets (TypeScript, 고칠 때만 필요), dist (빌드한 것)
+artifacts/lang/       화면의 글, 언어마다 YAML 파일 하나
 docs/                 구조, 편집기, 세션 형식, HTTP 초안 모델 프로토콜
 examples/             classes.json, 최소 세션
 tests/                unittest, 추가 의존성 없음

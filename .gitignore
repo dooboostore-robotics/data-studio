@@ -1,11 +1,11 @@
 .venv/
 __pycache__/
 *.egg-info/
-build/
-dist/
+/build/
+/dist/
 /sessions/
 /datasets/
 /models/
 *.pt
 *.pth
-/web/node_modules/
+/artifacts/web/node_modules/

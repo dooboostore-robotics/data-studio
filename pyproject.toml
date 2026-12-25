@@ -28,8 +28,13 @@ data-studio = "data_studio.cli:main"
 Homepage = "https://github.com/dooboostore-robotics/data-studio"
 Issues = "https://github.com/dooboostore-robotics/data-studio/issues"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["data_studio", "data_studio.drafters", "data_studio.labeling", "data_studio.studio", "data_studio.web"]
+
+# the built pages: read from artifacts/web/dist in a checkout, from data_studio.web when installed
+[tool.setuptools.package-dir]
+"" = "src"
+"data_studio.web" = "artifacts/web/dist"
 
 [tool.setuptools.package-data]
-"data_studio.web" = ["*.html", "studio/*"]
+"data_studio.web" = ["*"]

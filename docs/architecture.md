@@ -9,7 +9,7 @@ English · [한국어](architecture_KO.md)
 ```mermaid
 flowchart LR
     C["collector<br/>any robot"] -- "images" --> S[("session folder")]
-    UI["web/labeler.html"] <-- "HTTP API" --> SV["labeling/server"]
+    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["labeling/server"]
     SV <-- "labels.jsonl" --> S
     SV --> D["drafters<br/>DINO · YOLO · HTTP · SAM"]
     SV --> X["labeling/export"]

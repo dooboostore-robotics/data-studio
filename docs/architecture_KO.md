@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     C["수집기<br/>아무 로봇"] -- "그림" --> S[("세션 폴더")]
-    UI["web/labeler.html"] <-- "HTTP API" --> SV["labeling/server"]
+    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["labeling/server"]
     SV <-- "labels.jsonl" --> S
     SV --> D["drafter<br/>DINO · YOLO · HTTP · SAM"]
     SV --> X["labeling/export"]

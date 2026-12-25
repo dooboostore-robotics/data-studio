@@ -74,13 +74,15 @@ data-studio export --format lerobot --root ./recordings --camera camera/color/im
 
 ## 화면 코드
 
-`web/src` 는 [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component) 를 쓴 TypeScript 다. 빌드한 화면이 저장소에 있어서, 쓰기만 할 때는 Node 가 필요 없다. 고치려면:
+`artifacts/web` 에 이 화면과 라벨러 화면이 같이 있다. `src` 는 [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component) 를 쓴 TypeScript 다. 글은 `artifacts/lang` 에 언어마다 YAML 파일 하나로 있다. 빌드한 화면이 저장소에 (`artifacts/web/dist`) 있어서, 쓰기만 할 때는 Node 가 필요 없다. 고치려면:
 
 ```bash
 git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-develop/packages   # data-studio 옆에
-web/build.sh      # Node ≥ 24, pnpm, 시험에는 Google Chrome
+artifacts/web/build.sh            # Node ≥ 24, pnpm
+artifacts/web/build.sh --watch    # 저장할 때마다 다시 빌드
+node --test tests/web/*.mjs       # Google Chrome 이 있어야 한다
 ```
 
-`build.json` 에 packages 의 어느 커밋으로 빌드했는지 적혀 있고, `web/src` 와 빌드한 화면이 어긋나면 시험이 떨어진다. `<time-line>` 과 `<pick-list>` 는 packages 의 `simple-web-component-library` 에서 오고 녹화를 전혀 모른다: 고칠 일은 거기서 고친다.
+`build.json` 에 packages 의 어느 커밋으로 빌드했는지 적혀 있고, 소스나 글이 빌드한 화면과 어긋나면 시험이 떨어진다. `<time-line>` 과 `<pick-list>` 는 packages 의 `simple-web-component-library` 에서 오고 녹화를 전혀 모른다: 고칠 일은 거기서 고친다.
 
-녹화 이름 · 토픽 · 작업 글처럼 바깥에서 온 글은 글이나 프로퍼티로만 넣고, HTML 이나 속성에는 넣지 않는다. 서버도 `studio.js` 말고는 아무것도 실행하지 못하게 하는 보안 정책 (CSP) 을 보낸다.
+녹화 이름 · 토픽 · 작업 글처럼 바깥에서 온 글은 글이나 프로퍼티로만 넣고, HTML 이나 속성에는 넣지 않는다. 서버도 `app.js` 말고는 아무것도 실행하지 못하게 하는 보안 정책 (CSP) 을 보낸다.

@@ -17,7 +17,6 @@ import time
 import traceback
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -30,6 +29,7 @@ from data_studio.labeling.labels import StaticBox, apply_static_boxes, attach_fa
 from data_studio.labeling.sessions import (LABELS, import_session, list_sessions, read_labels, resolve_rel,
                                            resolve_root, resolve_session, restore_labels, session_images,
                                            write_labels)
+from data_studio.page import page
 from data_studio.studio.login import own_page
 
 
@@ -75,8 +75,7 @@ class LabelerServer(ThreadingHTTPServer):
         return self.config.root
 
 
-def page() -> bytes:
-    return resources.files("data_studio.web").joinpath("labeler.html").read_bytes()
+FILES = {"/": "labeler.html", "/index.html": "labeler.html", "/app.js": "app.js", "/labeler.css": "labeler.css", "/lang.json": "lang.json"}
 
 
 def carry_over(objects: list[dict], previous: list) -> None:
@@ -107,11 +106,13 @@ class Handler(BaseHTTPRequestHandler):
     def _send_json(self, payload, status=200):
         self._send_bytes(json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", status)
 
-    def _send_bytes(self, data: bytes, content_type: str, status=200):
+    def _send_bytes(self, data: bytes, content_type: str, status=200, headers=()):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in headers:
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -145,8 +146,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self._own_page():
                 return
             path = urlparse(self.path).path
-            if path in ("/", "/index.html"):
-                self._send_bytes(page(), "text/html; charset=utf-8")
+            if path in FILES:
+                data, kind, headers = page(FILES[path])
+                self._send_bytes(data, kind, headers=headers)
             elif path == "/api/health":
                 self._send_json({
                     "ok": True,

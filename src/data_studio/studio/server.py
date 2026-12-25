@@ -5,28 +5,22 @@
 The recordings are never written. Cuts go to ``<recording>.studio/episodes.jsonl``."""
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
-import mimetypes
-import re
 import threading
 import traceback
 from dataclasses import dataclass
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from data_studio.page import page
 from data_studio.studio import project
 from data_studio.studio.export import Exporter
 from data_studio.studio.login import PinLogin, own_page, show_pin, this_pc
 from data_studio.studio.pictures import BLOCK, Pictures
 
-# Names and texts come from recordings: whatever slips through as HTML must not run. Styles are inline in the web components.
-POLICY = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
-FILES = {"/": "index.html", "/studio.js": "studio.js", "/studio.css": "studio.css"}
+FILES = {"/": "index.html", "/app.js": "app.js", "/editor.css": "editor.css", "/lang.json": "lang.json"}
 
 
 @dataclass
@@ -70,10 +64,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8", status, headers)
 
     def file(self, name: str):
-        data = resources.files("data_studio.web").joinpath("studio", name).read_bytes()
-        inline = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(script).digest()).decode()}'" for script in re.findall(rb"<script>(.*?)</script>", data, re.S)) if name.endswith(".html") else ""
-        self.reply(data, (mimetypes.guess_type(name)[0] or "application/octet-stream") + "; charset=utf-8",
-                   headers=[("Content-Security-Policy", POLICY.replace("script-src 'self'", "script-src 'self'" + inline))])
+        data, kind, headers = page(name)
+        self.reply(data, kind, headers=headers)
 
     def admitted(self) -> bool:
         """In front of every address. False = already answered."""

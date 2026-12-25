@@ -28,12 +28,11 @@ the model libraries).
   geometry and cleanup (`labels.py`), dataset export (`export.py`).
 - `src/data_studio/drafters/` — one module per drafter. A drafter imports its heavy library on first use and has
   `detect(...) -> (objects, device)` and `health()`.
-- `src/data_studio/web/labeler.html` — the whole UI, plain HTML + JavaScript, no build step.
-
 - `src/data_studio/studio/` — the editor for recordings: HTTP API (`server.py`), PIN (`login.py`), reading srf bags
   (`bag.py`, `pictures.py`), cuts (`project.py`), LeRobot export (`export.py`, `to_lerobot.py`).
-- `web/` — the page of the editor, TypeScript. After a change run `web/build.sh` and commit `src/data_studio/web/studio/` with it.
-  See [the editor](docs/editor.md#the-page).
+- `artifacts/web/` — both pages, TypeScript: `src/pages/` (`LabelerPage`, `EditorPage`), `src/components/`, `src/utils/`; `assets/` is copied as it is.
+  `artifacts/lang/` — their texts, one YAML file per language. After a change run `artifacts/web/build.sh` and commit `artifacts/web/dist/` with it.
+  See [the page](docs/editor.md#the-page). `src/data_studio/page.py` hands the pages out.
 
 New kinds of data get their own subpackage next to `labeling/`.
 

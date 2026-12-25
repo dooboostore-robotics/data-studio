@@ -210,9 +210,10 @@ src/data_studio/
 ├── classes.py        class files, matching drafter words to classes
 ├── labeling/         detection labeling: server (HTTP API), sessions, label geometry, export
 ├── studio/           the editor: server, reading recordings, cuts, LeRobot export
-├── drafters/         grounding_dino · yolo · http · sam
-└── web/              labeler.html, studio/ (the built editor page)
-web/                  source of the editor page (TypeScript, only needed to change it)
+├── page.py           hands out the built pages
+└── drafters/         grounding_dino · yolo · http · sam
+artifacts/web/        the pages: src and assets (TypeScript, only needed to change them), dist (built)
+artifacts/lang/       their texts, one YAML file per language
 docs/                 architecture, the editor, session format, HTTP drafter protocol
 examples/             classes.json, a minimal session
 tests/                unittest, no extra dependencies

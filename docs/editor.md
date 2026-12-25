@@ -74,13 +74,15 @@ Not there yet: depth pictures in the dataset, other robots than a 4-joint arm on
 
 ## The page
 
-`web/src` is TypeScript with [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component). The built page is in the repository, so running data-studio needs no Node. To change it:
+`artifacts/web` holds this page and the one of the labeler. `src` is TypeScript with [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component). The texts are in `artifacts/lang`, one YAML file per language. The built pages are in the repository (`artifacts/web/dist`), so running data-studio needs no Node. To change it:
 
 ```bash
 git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-develop/packages   # next to data-studio
-web/build.sh      # Node ≥ 24, pnpm, Google Chrome for the tests
+artifacts/web/build.sh            # Node ≥ 24, pnpm
+artifacts/web/build.sh --watch    # builds again at every save
+node --test tests/web/*.mjs       # needs Google Chrome
 ```
 
-`build.json` says from which commit of packages the page was built, and a test fails when `web/src` and the built page differ. `<time-line>` and `<pick-list>` come from its `simple-web-component-library` and know nothing about recordings: change them there.
+`build.json` says from which commit of packages the page was built, and a test fails when the sources or the texts and the built pages differ. `<time-line>` and `<pick-list>` come from its `simple-web-component-library` and know nothing about recordings: change them there.
 
-Text from outside — names of recordings, topics, tasks — only goes in as text or through properties, never into HTML or attributes. The server also sends a content security policy that runs nothing but `studio.js`.
+Text from outside — names of recordings, topics, tasks — only goes in as text or through properties, never into HTML or attributes. The server also sends a content security policy that runs nothing but `app.js`.
