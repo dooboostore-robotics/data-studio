@@ -1,8 +1,10 @@
+English · [한국어](session-format_KO.md)
+
 # Session format
 
 A **session** is one folder of images from one collection run. It is the only contract between a collector (the
 program that drives the robot and saves images) and data-studio: any robot can feed data-studio by writing this
-format. The collectors in [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/recycling-ws/data-maker)
+format. The collectors in [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/examples/recycling-ws/data-maker)
 are reference collectors — `maker` (a Qt app that moves the real robot and saves its wrist camera) and
 `engine-simulator-detector` (images with free ground truth from the simulator) both write exactly this.
 

@@ -1,3 +1,5 @@
+English · [한국어](http-drafter_KO.md)
+
 # HTTP drafter
 
 `--detect-url http://host:port` lets any detection server draft boxes — your own detector in any framework, on this
@@ -36,5 +38,5 @@ Reply:
 
 `{"ok": false, "error": "…"}` (any status) is shown in the labeler. Other reply fields are ignored.
 
-The recycling robot's `tools/detect_server.py` in
-[srf-examples](https://github.com/dooboostore-robotics/srf-examples) speaks this protocol as is.
+The recycling robot's [`examples/recycling-ws/tools/detect_server.py`](https://github.com/dooboostore-robotics/srf-examples/blob/main/examples/recycling-ws/tools/detect_server.py)
+in srf-examples speaks this protocol as is.

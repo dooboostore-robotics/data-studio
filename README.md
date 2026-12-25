@@ -2,16 +2,57 @@ English · [한국어](README_KO.md)
 
 # data-studio
 
+**It draws the boxes. You check them.** A small web app on your own computer that turns robot pictures into training data. [See it on the site](https://dooboostore-robotics.github.io/data-studio).
+
+![Labeling page: a list of pictures, buttons, and a picture with two labeled boxes](docs/images/front/hero.jpg)
+
+*The labeling page with the example session of this repo.*
+
+| A model goes first | You decide | A split that is fair |
+|---|---|---|
+| Grounding DINO, YOLO or your own detector drafts the boxes. | Fix what is wrong, press Enter, next picture. Only reviewed pictures are exported. | Pictures of the same step look alike, so they never land in both training and test. |
+
+## Try it: from labels to a dataset
+
+The repo has a session with three pictures: one reviewed, one drafted, one without labels. Export it; this needs only Python:
+
+```bash
+PYTHONPATH=src python3 -m data_studio export \
+  --session examples/minimal-session --out v1 --all
+```
+
+```text
+[export] v1: train 2 · val 0 · test 0 images
+[export]   cup/mug: 2
+[export]   obstacle/gripper: 2
+```
+
+`--all` also takes the draft. For the page in the picture see [Quick start](#quick-start).
+
+## What is inside
+
 Build and curate robot learning data — detection labels with model drafts today; imitation-learning episodes and supervised datasets next.
 
 A model drafts the boxes, a person corrects them and marks the image reviewed, and the reviewed images are exported
 as a train / val / test dataset. It runs as a small local web app (Python standard library server, one HTML page).
 
-![The labeler on a simulator dataset (srf-examples recycling-ws, 4,561 images): oriented boxes with front / back / top faces for a can, a crushed can and a cardboard box, drafted by a model and waiting for review](docs/images/labeler.jpg)
+## Flow
+
+```mermaid
+flowchart LR
+    S["session folder<br/>images"] --> D["drafter<br/>draws boxes"]
+    D --> P["person<br/>corrects, reviews"]
+    P --> L["labels.jsonl"]
+    L --> X["export<br/>split by step"]
+    X --> T["train · val · test"]
+    T -. "train, serve" .-> D
+```
+
+Parts, threads, the HTTP API and the states of an image: [architecture](docs/architecture.md).
 
 - **Any robot, any camera.** Input is a [session folder](docs/session-format.md): images in step / camera folders, or
   just a folder of photos. Any robot can feed data-studio by writing that format; the collectors in
-  [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/recycling-ws/data-maker)
+  [srf-examples `recycling-ws/data-maker`](https://github.com/dooboostore-robotics/srf-examples/tree/main/examples/recycling-ws/data-maker)
   are reference collectors.
 - **Your classes.** The class list comes from a file you pass (`--classes`); nothing is built in.
 - **Pluggable drafters.** Grounding DINO (text prompt), YOLO (ultralytics, COCO or your own weights), any detection
@@ -164,7 +205,7 @@ src/data_studio/
 ├── labeling/         detection labeling: server (HTTP API), sessions, label geometry, export
 ├── drafters/         grounding_dino · yolo · http · sam
 └── web/labeler.html  the UI
-docs/                 session format, HTTP drafter protocol
+docs/                 architecture, session format, HTTP drafter protocol
 examples/             classes.json, a minimal session
 tests/                unittest, no extra dependencies
 ```
