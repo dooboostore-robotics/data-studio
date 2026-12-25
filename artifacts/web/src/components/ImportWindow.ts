@@ -3,6 +3,7 @@ import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDel
 import { get, post } from '../utils/api.ts';
 import type { Kind } from '../utils/box_edit.ts';
 import { tr } from '../utils/i18n.ts';
+import { t, tText, type Said } from './shared.ts';
 
 export interface Session { name: string; path: string; images: number; labels: number }
 export interface ImportWindow extends HTMLElement { open(root: string, taken: string[]): Promise<void> }
@@ -25,12 +26,12 @@ export default (w: Window & typeof globalThis) => {
     render() {
       return `
         <dialog id="importDlg">
-          <h3>${tr('data-studio.import_window.import_a_session')}</h3>
-          <div class="meta">${tr('data-studio.import_window.copies_a_source_session_folder', '<code>&lt;name&gt;</code>')}</div>
-          <label>${tr('data-studio.import_window.source')} <select id="importSrc" style="width:100%"></select></label>
-          <label>${tr('data-studio.common.name')} <input id="importName" type="text" size="30"></label>
+          <h3>${t('data-studio.import_window.import_a_session')}</h3>
+          <div class="meta">${t('data-studio.import_window.copies_a_source_session_folder', '<code>&lt;name&gt;</code>')}</div>
+          <label>${t('data-studio.import_window.source')} <select id="importSrc" style="width:100%"></select></label>
+          <label>${t('data-studio.common.name')} <input id="importName" type="text" size="30"></label>
           <div id="importResult" class="meta"></div>
-          <div class="row"><button type="button" id="importGo" class="primary">${tr('data-studio.common.import')}</button> <button type="button" id="importClose">${tr('data-studio.common.close')}</button></div>
+          <div class="row"><button type="button" id="importGo" class="primary">${t('data-studio.common.import')}</button> <button type="button" id="importClose">${t('data-studio.common.close')}</button></div>
         </dialog>`;
     }
 
@@ -58,14 +59,14 @@ export default (w: Window & typeof globalThis) => {
       } catch (error) {
         const { message } = error as Error;
         this.result.textContent = tr('data-studio.common.failed', message);
-        this.say(tr('data-studio.import_window.import_failed', message), 'error'); // the small text in the window is easy to miss
+        this.say(tText('data-studio.import_window.import_failed', message), 'error'); // the small text in the window is easy to miss
       } finally { this.goButton.disabled = false; }
     }
 
     @emitCustomEvent('imported')
     private imported(path: string, name: string) { return { path, name }; }
     @emitCustomEvent('said')
-    private say(text: string, kind: Kind) { return { text, kind }; }
+    private say(text: Said, kind: Kind) { return { text, kind }; }
 
     @eventClickDelegateLight('#importClose')
     onClose() { this.dialog.close(); }

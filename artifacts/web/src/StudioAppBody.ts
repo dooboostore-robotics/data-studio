@@ -2,6 +2,9 @@ import { elementDefine, SwcAppMixin, type SwcAppInterface } from '@dooboostore/s
 import { languages, setLanguage, type Lang } from './utils/i18n.ts';
 import { keep, kept } from './utils/storage.ts';
 
+/** published by the app, elements hear it with @subscribeSwcAppMessageBehaviorConnectedDone(LANG_CHANGED) */
+export const LANG_CHANGED = 'studio:lang-changed';
+
 const LAST = 'data-studio.lang';
 
 export const studioAppBodyTagName = 'swc-app-studio-body';
@@ -18,19 +21,24 @@ export const defineStudioAppBody = async (w: Window) => {
     override onDisconnected(): void {}
     override onSwcAppConnected(): void {}
 
-    /** ?lang=, else the one chosen last, else the language of the browser. index.ts calls it when there is a router and before any page: they write their texts once */
+    /** ?lang=, else the one chosen last, else the language of the browser. index.ts calls it when there is a router and before any page */
     chooseLanguage(): void {
       const known = (name: string | null) => languages.find((lang) => lang === (name ?? '').split('-')[0].toLowerCase());
-      const lang = known(this.router!.getSearchParams().get('lang')) ?? known(kept(LAST)) ?? known(w.navigator.language) ?? 'en';
-      setLanguage(lang);
-      w.document.documentElement.lang = lang;
+      this.applyLang(known(this.router!.getSearchParams().get('lang')) ?? known(kept(LAST)) ?? known(w.navigator.language) ?? 'en');
     }
 
-    /** the texts are written once: the page is opened again */
     changeLang(lang: Lang): void {
       keep(LAST, lang);
       this.router!.replaceUpsertSearchParam({ lang: [lang] });
-      w.location.reload();
+      this.applyLang(lang);
+    }
+
+    /** the texts of t(key) follow the variables (GlobalStyle), what CSS cannot switch follows the message */
+    private applyLang(lang: Lang): void {
+      setLanguage(lang);
+      w.document.documentElement.lang = lang;
+      for (const one of languages) this.style.setProperty(`--show-${one}`, one === lang ? 'inline' : 'none');
+      this.publishMessage({ type: LANG_CHANGED, data: lang });
     }
   }
 

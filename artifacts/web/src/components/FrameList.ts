@@ -1,8 +1,10 @@
 // <frame-list>: the pictures of a session behind three filters (camera, step, view). Says 'filter' { move } (move: go to the first one) and 'pick' { index }
-import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, onConnectedBodyLight, query, replaceChildren } from '@dooboostore/simple-web-component';
+import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, onConnectedBodyLight, query, replaceChildren, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
+import { LANG_CHANGED } from '../StudioAppBody.ts';
 import type { Status } from '../utils/boxes.ts';
 import { el } from '../utils/el.ts';
 import { tr } from '../utils/i18n.ts';
+import { put, show, t, tText } from './shared.ts';
 
 /** a picture of a session. camera '' = no camera folder */
 export interface Frame { key: string; camera: string; phase: string; name: string; depth?: string }
@@ -34,12 +36,20 @@ export default (w: Window & typeof globalThis) => {
     render() {
       return `
         <div class="filters">
-          <label>${tr('data-studio.common.camera')} <select id="cameraSel"></select></label>
-          <label>${tr('data-studio.frame_list.step')} <select id="phaseSel"><option value="">${tr('data-studio.frame_list.all')}</option></select></label>
-          <label>${tr('data-studio.frame_list.view')} <select id="viewSel"><option value="">${tr('data-studio.frame_list.all')}</option><option value="none">${tr('data-studio.frame_list.unlabeled')}</option><option value="auto">${tr('data-studio.frame_list.unreviewed_auto_copied')}</option><option value="done">${tr('data-studio.frame_list.reviewed')}</option></select></label>
+          <label>${t('data-studio.common.camera')} <select id="cameraSel"></select></label>
+          <label>${t('data-studio.frame_list.step')} <select id="phaseSel"><option value=""></option></select></label>
+          <label>${t('data-studio.frame_list.view')} <select id="viewSel"><option value=""></option><option value="none"></option><option value="auto"></option><option value="done"></option></select></label>
         </div>
         <div id="counts">—</div>
         <div id="frameList"></div>`;
+    }
+
+    @subscribeSwcAppMessageBehaviorConnectedDone(LANG_CHANGED)
+    renderLang() {
+      put(this, 'textContent', {
+        '#phaseSel [value=""]': tr('data-studio.frame_list.all'), '#viewSel [value=""]': tr('data-studio.frame_list.all'), '#viewSel [value=none]': tr('data-studio.frame_list.unlabeled'),
+        '#viewSel [value=auto]': tr('data-studio.frame_list.unreviewed_auto_copied'), '#viewSel [value=done]': tr('data-studio.frame_list.reviewed'),
+      });
     }
 
     get camera() { return this.cameras.value; }
@@ -56,7 +66,7 @@ export default (w: Window & typeof globalThis) => {
     @replaceChildren('#frameList')
     show(frames: Frame[], statusOf: (key: string) => Status, current: number) {
       const count = (status: Status) => frames.filter(({ key }) => statusOf(key) === status).length;
-      this.counts.textContent = tr('data-studio.frame_list.reviewed_unreviewed_none', cameraName(this.camera), count('done'), count('auto'), count('none'), frames.length);
+      show(this.counts, tText('data-studio.frame_list.reviewed_unreviewed_none', cameraName(this.camera), count('done'), count('auto'), count('none'), frames.length));
       return frames.map(({ key, name, phase }, index) => {
         const row = el('div', { className: `frame ${statusOf(key)}${index === current ? ' current' : ''}` }, el('span', { className: 'dot' }), el('span', { className: 'name', textContent: name }), el('span', { className: 'phase', textContent: phase }));
         row.dataset.index = String(index);

@@ -1,5 +1,6 @@
 // <data-studio>: the editor page, for recordings (data-studio edit). Holds what is open and what was cut; the parts only show it and say what the person did.
-import { elementDefine, event, eventClickDelegateLight, eventWindow, matchedElement, onConnectedAfter, onConnectedBodyLight, query, type SwcAppInterface } from '@dooboostore/simple-web-component';
+import { elementDefine, event, eventClickDelegateLight, eventWindow, matchedElement, onConnectedAfter, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone, type SwcAppInterface } from '@dooboostore/simple-web-component';
+import { LANG_CHANGED } from '../StudioAppBody.ts';
 import { get, inTheLanguage, link, post, Refused, type Recording, type RecordingRow } from '../utils/api.ts';
 import type { CameraView } from '../components/CameraView.ts';
 import { fits, isCommand, isGripper, isJoint, isMeasured, isVelocity, lastAt, ofTheRobot, resize, split, suggest, trim, type Episode, type Line } from '../utils/cuts.ts';
@@ -8,8 +9,10 @@ import { el } from '../utils/el.ts';
 import type { PickList } from '@dooboostore/simple-web-component-library/PickList';
 import type { TimeLine, TimeLineChange, TimeLineRect, TimeLineSpan } from '@dooboostore/simple-web-component-library/TimeLine';
 import type { PiecePanel } from '../components/PiecePanel.ts';
+import { GlobalStyle } from '../styles/GlobalStyle.ts';
 import { clock } from '../utils/clock.ts';
 import { tr } from '../utils/i18n.ts';
+import { put, show, t as inAll, tText, type Said } from '../components/shared.ts';
 
 const COLORS = ['#6aa9ff', '#f0b440', '#54d18c', '#ff7ac0'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -57,33 +60,50 @@ export default (w: Window & typeof globalThis) => {
     render() {
       const action = (name: string, text: string, keys: string) => `<button type="button" data-do="${name}">${text} <kbd>${keys}</kbd></button>`;
       return `
+        <style>${GlobalStyle}</style>
         <header>
           <strong>data-<span>studio</span></strong>
           <span id="said" role="status"></span>
           <language-select></language-select>
-          <button type="button" data-do="export" disabled>${tr('data-studio.common.export')}</button>
+          <button type="button" data-do="export" disabled>${inAll('data-studio.common.export')}</button>
         </header>
         <main>
-          <nav><details open><summary>${tr('data-studio.common.recordings')}</summary><pick-list></pick-list></details></nav>
+          <nav><details open><summary>${inAll('data-studio.common.recordings')}</summary><pick-list></pick-list></details></nav>
           <section class="stage"><camera-view></camera-view><div id="values"></div></section>
           <aside><piece-panel></piece-panel></aside>
         </main>
         <footer>
           <div class="bar">
-            <button type="button" data-do="previous" aria-label="${tr('data-studio.editor_page.previous_piece')}">⏮</button>
+            <button type="button" data-do="previous">⏮</button>
             <button type="button" data-do="play" id="play" class="primary"></button>
-            <button type="button" data-do="next" aria-label="${tr('data-studio.editor_page.next_piece')}">⏭</button>
+            <button type="button" data-do="next">⏭</button>
             <output id="clock"></output>
-            <button type="button" data-do="speed" id="speed" aria-label="${tr('data-studio.editor_page.speed')}"></button>
+            <button type="button" data-do="speed" id="speed"></button>
             <span class="space"></span>
-            <button type="button" data-do="edit" id="edit" aria-expanded="false" aria-controls="cutting">${tr('data-studio.editor_page.edit')}</button>
-            <div id="cutting">${action('cut', tr('data-studio.editor_page.cut_here'), 'B')}${action('start', tr('data-studio.editor_page.start_here'), 'I')}${action('end', tr('data-studio.editor_page.end_here'), 'O')}${action('trim', tr('data-studio.editor_page.trim_standing_still'), 'T')}${action('drop', tr('data-studio.editor_page.drop'), 'Del')}${action('undo', tr('data-studio.editor_page.undo'), 'Ctrl+Z')}</div>
-            <button type="button" data-do="closer" aria-label="${tr('data-studio.editor_page.closer')}">＋</button>
-            <button type="button" data-do="wider" aria-label="${tr('data-studio.editor_page.wider')}">－</button>
+            <button type="button" data-do="edit" id="edit" aria-expanded="false" aria-controls="cutting">${inAll('data-studio.editor_page.edit')}</button>
+            <div id="cutting">${action('cut', inAll('data-studio.editor_page.cut_here'), 'B')}${action('start', inAll('data-studio.editor_page.start_here'), 'I')}${action('end', inAll('data-studio.editor_page.end_here'), 'O')}${action('trim', inAll('data-studio.editor_page.trim_standing_still'), 'T')}${action('drop', inAll('data-studio.editor_page.drop'), 'Del')}${action('undo', inAll('data-studio.editor_page.undo'), 'Ctrl+Z')}</div>
+            <button type="button" data-do="closer">＋</button>
+            <button type="button" data-do="wider">－</button>
           </div>
-          <time-line step="0.1" aria-label="${tr('data-studio.editor_page.time')}"></time-line>
+          <time-line step="0.1"></time-line>
         </footer>
         <export-window></export-window>`;
+    }
+
+    @subscribeSwcAppMessageBehaviorConnectedDone(LANG_CHANGED)
+    renderLang() {
+      put(this, 'ariaLabel', {
+        '[data-do=previous]': tr('data-studio.editor_page.previous_piece'), '[data-do=next]': tr('data-studio.editor_page.next_piece'), '#speed': tr('data-studio.editor_page.speed'), '[data-do=closer]': tr('data-studio.editor_page.closer'), '[data-do=wider]': tr('data-studio.editor_page.wider'), 'time-line': tr('data-studio.editor_page.time'),
+      });
+      this.line.states = {
+        success: { label: tr('data-studio.common.success'), color: '#1f6b43' }, failure: { label: tr('data-studio.common.failure'), color: '#7d2b31' }, unseen: { label: tr('data-studio.common.not_seen'), color: '#323c4d' },
+      };
+      this.showList();
+      if (!this.recording) return;
+      this.showNumbers();
+      this.showLine();
+      this.showPanel();
+      this.goto(this.t);
     }
 
     @onConnectedAfter
@@ -95,27 +115,28 @@ export default (w: Window & typeof globalThis) => {
       this.line.tickSteps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
       this.line.renderSpan = (ctx, span, rect) => this.draw(ctx, span, rect);
       this.line.canChange = ({ id, start, end }) => fits(this.episodes, Number(id), start, end);
-      this.line.states = {
-        success: { label: tr('data-studio.common.success'), color: '#1f6b43' }, failure: { label: tr('data-studio.common.failure'), color: '#7d2b31' }, unseen: { label: tr('data-studio.common.not_seen'), color: '#323c4d' },
-      };
-      this.say(tr('data-studio.editor_page.opening_the_recording'));
+      this.say(tText('data-studio.editor_page.opening_the_recording'));
       try {
         await this.refreshList();
         const address = this.router.getSearchParams(), asked = address.get('name'), name = this.rows.some((r) => r.name === asked) ? asked : this.rows[0]?.name;
         if (name) await this.open(name, Number(address.get('t')) || 0);
-        else this.say(tr('data-studio.editor_page.no_recordings_in_the_folder'));
+        else this.say(tText('data-studio.editor_page.no_recordings_in_the_folder'));
       } catch (error) { this.say(inTheLanguage((error as Error).message), true); }
     }
 
     private async refreshList() {
       this.rows = (await get<{ recordings: RecordingRow[] }>('/api/recordings')).recordings;
+      this.showList();
+    }
+
+    private showList() {
       this.list.items = this.rows.map((row) => ({
         id: row.name, label: row.name.replace(/\.mcap$/, ''),
         note: row.error ?? [clock(row.seconds ?? 0, 0), row.episodes ? tr('data-studio.editor_page.pieces_seen', row.episodes, row.reviewed) : tr('data-studio.editor_page.not_cut')].join(' · '),
       }));
     }
 
-    private say(text: string, trouble = false) { this.said.textContent = text; this.said.classList.toggle('trouble', trouble); }
+    private say(text: Said, trouble = false) { show(this.said, text); this.said.classList.toggle('trouble', trouble); }
 
     // ── opening ──
     @event('pick-list', 'pick')
@@ -128,7 +149,7 @@ export default (w: Window & typeof globalThis) => {
     private async open(name: string, seconds: number) {
       this.stop();
       this.list.value = this.name = name;
-      this.say(tr('data-studio.editor_page.opening_the_recording'));
+      this.say(tText('data-studio.editor_page.opening_the_recording'));
       const recording = await get<Recording>('/api/recording', { name });
       if (this.name !== name) return; // another one was picked meanwhile
       this.recording = recording;
@@ -148,7 +169,7 @@ export default (w: Window & typeof globalThis) => {
       this.line.min = recording.start;
       this.line.max = recording.end;
       this.showLine();
-      this.say(tr('data-studio.editor_page.the_recording_is_not_changed'));
+      this.say(tText('data-studio.editor_page.the_recording_is_not_changed'));
       this.goto(recording.start + seconds);
       this.showPanel();
     }
@@ -200,7 +221,7 @@ export default (w: Window & typeof globalThis) => {
     }
 
     private showButtons() {
-      this.playButton.textContent = this.playing ? `⏸ ${tr('data-studio.editor_page.pause')}` : `▶ ${tr('data-studio.editor_page.play')}`;
+      this.playButton.replaceChildren(...(this.playing ? ['⏸ ', ...tText('data-studio.editor_page.pause')] : ['▶ ', ...tText('data-studio.editor_page.play')]));
       this.speedButton.textContent = `${this.speed}×`;
     }
 
@@ -224,7 +245,7 @@ export default (w: Window & typeof globalThis) => {
       this.line.selected = String(this.index());
       this.showPanel();
       this.dirty = true;
-      this.say(tr('data-studio.editor_page.saving'));
+      this.say(tText('data-studio.editor_page.saving'));
       w.clearTimeout(this.timer);
       this.timer = w.setTimeout(() => this.save(), 400);
     }
@@ -246,14 +267,14 @@ export default (w: Window & typeof globalThis) => {
         const { revision } = await post<{ revision: string }>('/api/episodes', { name, episodes, revision: this.revision }, true);
         if (this.name !== name) return true; // another recording is open by now
         this.revision = revision;
-        if (!this.dirty) this.say(tr('data-studio.editor_page.saved'));
+        if (!this.dirty) this.say(tText('data-studio.editor_page.saved'));
         void this.refreshList();
         return true;
       } catch (error) {
         if (error instanceof Refused && error.status === 409) {
           await this.open(name, this.t - this.recording!.start);
-          this.say(tr('data-studio.editor_page.changed_in_another_window_showing'), true);
-        } else { this.dirty = true; this.say(tr('data-studio.editor_page.not_saved', (error as Error).message), true); }
+          this.say(tText('data-studio.editor_page.changed_in_another_window_showing'), true);
+        } else { this.dirty = true; this.say(tText('data-studio.editor_page.not_saved', (error as Error).message), true); }
         return false;
       } finally { this.saving = false; }
     }

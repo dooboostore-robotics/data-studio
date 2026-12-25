@@ -1,8 +1,10 @@
 // <export-window>: the pieces that were judged → a dataset
-import { elementDefine, eventClickDelegateLight, eventSubmitDelegateLight, onConnectedBodyLight, query, replaceChildren } from '@dooboostore/simple-web-component';
+import { elementDefine, eventClickDelegateLight, eventSubmitDelegateLight, onConnectedBodyLight, query, replaceChildren, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
+import { LANG_CHANGED } from '../StudioAppBody.ts';
 import { get, inTheLanguage, post, type ExportState, type RecordingRow } from '../utils/api.ts';
 import { el } from '../utils/el.ts';
 import { tr } from '../utils/i18n.ts';
+import { put, show, t } from './shared.ts';
 
 export interface ExportWindow extends HTMLElement { open(name: string, cameras: string[], rows: RecordingRow[]): Promise<void> }
 
@@ -23,20 +25,25 @@ export default (w: Window & typeof globalThis) => {
     render() {
       return `
         <dialog><form>
-          <h2>${tr('data-studio.common.export')}</h2>
-          <p>${tr('data-studio.export_window.imitation_learning_lerobot_v3_0')}</p>
-          <label>${tr('data-studio.common.name')}<input name="name" pattern="[A-Za-z0-9._\\-]{1,40}" required></label>
-          <label>${tr('data-studio.common.recordings')}<select name="which"><option value="all">${tr('data-studio.export_window.all_recordings')}</option><option value="this">${tr('data-studio.export_window.this_recording')}</option></select></label>
-          <fieldset><legend>${tr('data-studio.export_window.cameras')}</legend><div class="to-choose"></div></fieldset>
-          <label>${tr('data-studio.export_window.picture_size')}<select name="size"><option>320x240</option><option>640x360</option><option>640x480</option></select></label>
-          <label>${tr('data-studio.export_window.pictures_per_second')}<input name="fps" type="number" min="1" max="60" value="10" required></label>
-          <label>${tr('data-studio.export_window.task_for_pieces_without_one')}<input name="task" maxlength="500"></label>
-          <label class="check"><input type="checkbox" name="failures">${tr('data-studio.export_window.also_failures')}</label>
-          <label class="check"><input type="checkbox" name="unseen">${tr('data-studio.export_window.also_pieces_nobody_has_seen')}</label>
-          <p class="muted">${tr('data-studio.export_window.actions_are_the_commands_that')}<br>${tr('data-studio.export_window.object_detection_data_is_exported')}</p>
+          <h2>${t('data-studio.common.export')}</h2>
+          <p>${t('data-studio.export_window.imitation_learning_lerobot_v3_0')}</p>
+          <label>${t('data-studio.common.name')}<input name="name" pattern="[A-Za-z0-9._\\-]{1,40}" required></label>
+          <label>${t('data-studio.common.recordings')}<select name="which"><option value="all"></option><option value="this"></option></select></label>
+          <fieldset><legend>${t('data-studio.export_window.cameras')}</legend><div class="to-choose"></div></fieldset>
+          <label>${t('data-studio.export_window.picture_size')}<select name="size"><option>320x240</option><option>640x360</option><option>640x480</option></select></label>
+          <label>${t('data-studio.export_window.pictures_per_second')}<input name="fps" type="number" min="1" max="60" value="10" required></label>
+          <label>${t('data-studio.export_window.task_for_pieces_without_one')}<input name="task" maxlength="500"></label>
+          <label class="check"><input type="checkbox" name="failures">${t('data-studio.export_window.also_failures')}</label>
+          <label class="check"><input type="checkbox" name="unseen">${t('data-studio.export_window.also_pieces_nobody_has_seen')}</label>
+          <p class="muted">${t('data-studio.export_window.actions_are_the_commands_that')}<br>${t('data-studio.export_window.object_detection_data_is_exported')}</p>
           <p class="said" role="status"></p>
-          <footer><button type="button" class="close">${tr('data-studio.common.close')}</button><button type="submit" class="primary">${tr('data-studio.common.export')}</button></footer>
+          <footer><button type="button" class="close">${t('data-studio.common.close')}</button><button type="submit" class="primary">${t('data-studio.common.export')}</button></footer>
         </form></dialog>`;
+    }
+
+    @subscribeSwcAppMessageBehaviorConnectedDone(LANG_CHANGED)
+    renderLang() {
+      put(this, 'textContent', { '[value=all]': tr('data-studio.export_window.all_recordings'), '[value=this]': tr('data-studio.export_window.this_recording') });
     }
 
     async open(name: string, cameras: string[], rows: RecordingRow[]) {
@@ -59,7 +66,7 @@ export default (w: Window & typeof globalThis) => {
       this.go.disabled = state.running || !state.ready;
       if (!state.ready) this.said.textContent = tr('data-studio.export_window.exports_are_off_start_data');
       else if (state.running) { this.said.textContent = `${tr('data-studio.export_window.exporting')} ${state.line ?? ''}`; this.later(); }
-      else if (state.error) this.said.textContent = inTheLanguage(state.error);
+      else if (state.error) show(this.said, inTheLanguage(state.error));
       else if (state.done) this.said.textContent = tr('data-studio.common.done', `${state.out} (${state.line})`);
     }
 
@@ -79,7 +86,7 @@ export default (w: Window & typeof globalThis) => {
         this.said.textContent = tr('data-studio.export_window.pieces_from_recordings', counts.reduce((sum, [, n]) => sum + n, 0), recordings.length, counts.map(([split, n]) => `${split} ${n}`).join(' · '));
         this.later();
       } catch (error) {
-        this.said.textContent = inTheLanguage((error as Error).message);
+        show(this.said, inTheLanguage((error as Error).message));
         this.go.disabled = false;
       }
     }

@@ -4,6 +4,7 @@ import type { LabelerPage } from '../utils/box_edit.ts';
 import { colorFor, hasManualFace, isOccluded } from '../utils/boxes.ts';
 import { el } from '../utils/el.ts';
 import { tr } from '../utils/i18n.ts';
+import { t } from './shared.ts';
 import { axisText } from './LabelCanvas.ts';
 
 export interface BoxList extends HTMLElement { page: LabelerPage; show(): void }
@@ -21,21 +22,21 @@ export default (w: Window & typeof globalThis) => {
     render() {
       const key = (keys: string, text: string) => `<b>${keys}</b> ${text}`, dot = (color: string, text: string) => `<span style="color:${color}">●</span> ${text}`;
       return `
-        <h4>${tr('data-studio.box_list.boxes')} <span id="boxCount" class="meta"></span></h4>
+        <h4>${t('data-studio.box_list.boxes')} <span id="boxCount" class="meta"></span></h4>
         <div id="boxList"></div>
         <div id="keys">
-          ${key('Enter', tr('data-studio.box_list.review_next_unreviewed'))} · ${key('Shift+Enter', tr('data-studio.box_list.review_next_image'))}<br>
-          ${key('1~9, 0', tr('data-studio.box_list.class_of_the_selected_box'))}<br>
-          ${key(tr('data-studio.box_list.right_click_a_box'), tr('data-studio.box_list.class_menu'))} · ${key(tr('data-studio.box_list.right_click_a_grey_box'), tr('data-studio.box_list.filtered_detection_use_it_add'))}<br>
-          ${key('C', tr('data-studio.box_list.copy_previous_labels'))} · ${key('Ctrl+Z', tr('data-studio.box_list.undo'))}<br>
-          ${key('Tab', tr('data-studio.box_list.next_box'))} · ${key('Shift+arrows', tr('data-studio.box_list.nudge_box_1px'))}<br>
-          ${key('A', tr('data-studio.box_list.auto'))} · ${key('Shift+A', tr('data-studio.box_list.auto_all_unlabeled_unreviewed'))} · ${key('R', 'SAM')} · ${key('S', tr('data-studio.box_list.save'))} · ${key('Del', tr('data-studio.box_list.delete'))}<br>
-          ${key('←/→', tr('data-studio.box_list.previous_next_image'))}<br>
-          ${key('L', tr('data-studio.box_list.lying_standing'))} · ${key('[ / ]', tr('data-studio.box_list.long_axis_5'))} · ${key('Shift+L', tr('data-studio.box_list.clear_angle'))} · ${tr('data-studio.box_list.drag_the_pink_end_to')}<br>
-          ${key(tr('data-studio.box_list.shift_click_a_face_handle'), tr('data-studio.box_list.toggle_hidden_face_dashed'))} · ${tr('data-studio.box_list.drag_the_sidebar_edges_to')}<br>
-          ${key(tr('data-studio.box_list.wheel'), tr('data-studio.box_list.zoom'))} · ${key(tr('data-studio.box_list.right_middle_button_or_space'), tr('data-studio.box_list.pan'))} · ${key('F', tr('data-studio.box_list.reset_zoom'))}<br>
-          <span>${tr('data-studio.box_list.dots')} ${dot('var(--good)', tr('data-studio.box_list.reviewed'))} ${dot('var(--warn)', tr('data-studio.box_list.auto_unreviewed'))} ${dot('#3a4658', tr('data-studio.common.none'))}</span><br>
-          <span>${tr('data-studio.box_list.heavily_occluded_excluded_from_training', 'visible_ratio 0.2 &lt; 0.3')}</span>
+          ${key('Enter', t('data-studio.box_list.review_next_unreviewed'))} · ${key('Shift+Enter', t('data-studio.box_list.review_next_image'))}<br>
+          ${key('1~9, 0', t('data-studio.box_list.class_of_the_selected_box'))}<br>
+          ${key(t('data-studio.box_list.right_click_a_box'), t('data-studio.box_list.class_menu'))} · ${key(t('data-studio.box_list.right_click_a_grey_box'), t('data-studio.box_list.filtered_detection_use_it_add'))}<br>
+          ${key('C', t('data-studio.box_list.copy_previous_labels'))} · ${key('Ctrl+Z', t('data-studio.box_list.undo'))}<br>
+          ${key('Tab', t('data-studio.box_list.next_box'))} · ${key('Shift+arrows', t('data-studio.box_list.nudge_box_1px'))}<br>
+          ${key('A', t('data-studio.box_list.auto'))} · ${key('Shift+A', t('data-studio.box_list.auto_all_unlabeled_unreviewed'))} · ${key('R', 'SAM')} · ${key('S', t('data-studio.box_list.save'))} · ${key('Del', t('data-studio.box_list.delete'))}<br>
+          ${key('←/→', t('data-studio.box_list.previous_next_image'))}<br>
+          ${key('L', t('data-studio.box_list.lying_standing'))} · ${key('[ / ]', t('data-studio.box_list.long_axis_5'))} · ${key('Shift+L', t('data-studio.box_list.clear_angle'))} · ${t('data-studio.box_list.drag_the_pink_end_to')}<br>
+          ${key(t('data-studio.box_list.shift_click_a_face_handle'), t('data-studio.box_list.toggle_hidden_face_dashed'))} · ${t('data-studio.box_list.drag_the_sidebar_edges_to')}<br>
+          ${key(t('data-studio.box_list.wheel'), t('data-studio.box_list.zoom'))} · ${key(t('data-studio.box_list.right_middle_button_or_space'), t('data-studio.box_list.pan'))} · ${key('F', t('data-studio.box_list.reset_zoom'))}<br>
+          <span>${t('data-studio.box_list.dots')} ${dot('var(--good)', t('data-studio.box_list.reviewed'))} ${dot('var(--warn)', t('data-studio.box_list.auto_unreviewed'))} ${dot('#3a4658', t('data-studio.common.none'))}</span><br>
+          <span>${t('data-studio.box_list.heavily_occluded_excluded_from_training', 'visible_ratio 0.2 &lt; 0.3')}</span>
         </div>`;
     }
 

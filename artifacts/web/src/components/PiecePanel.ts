@@ -1,8 +1,10 @@
 // <piece-panel>: what is known about the picked piece. Says 'judge' { result } and 'task' { task }.
-import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, onConnectedBodyLight, query } from '@dooboostore/simple-web-component';
+import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
+import { LANG_CHANGED } from '../StudioAppBody.ts';
 import type { Episode } from '../utils/cuts.ts';
 import { clock } from '../utils/clock.ts';
 import { tr } from '../utils/i18n.ts';
+import { put, t } from './shared.ts';
 
 export interface PiecePanel extends HTMLElement {
   show(episode: Episode | undefined, index: number, from: number): void;
@@ -26,14 +28,17 @@ export default (w: Window & typeof globalThis) => {
         <h2></h2>
         <div class="body">
           <div class="judge" role="group">
-            <button type="button" data-result="success">${tr('data-studio.common.success')}</button>
-            <button type="button" data-result="failure">${tr('data-studio.common.failure')}</button>
-            <button type="button" data-result="">${tr('data-studio.common.not_seen')}</button>
+            <button type="button" data-result="success">${t('data-studio.common.success')}</button>
+            <button type="button" data-result="failure">${t('data-studio.common.failure')}</button>
+            <button type="button" data-result="">${t('data-studio.common.not_seen')}</button>
           </div>
-          <label>${tr('data-studio.piece_panel.task')}<input maxlength="500" autocomplete="off" placeholder="${tr('data-studio.piece_panel.e_g_pick_up_the')}"></label>
-          <dl>${fact('start', tr('data-studio.piece_panel.start'))}${fact('end', tr('data-studio.piece_panel.end'))}${fact('length', tr('data-studio.piece_panel.length'))}${fact('cut_by', tr('data-studio.piece_panel.cut_by'))}</dl>
+          <label>${t('data-studio.piece_panel.task')}<input maxlength="500" autocomplete="off"></label>
+          <dl>${fact('start', t('data-studio.piece_panel.start'))}${fact('end', t('data-studio.piece_panel.end'))}${fact('length', t('data-studio.piece_panel.length'))}${fact('cut_by', t('data-studio.piece_panel.cut_by'))}</dl>
         </div>`;
     }
+
+    @subscribeSwcAppMessageBehaviorConnectedDone(LANG_CHANGED)
+    renderLang() { put(this, 'placeholder', { input: tr('data-studio.piece_panel.e_g_pick_up_the') }); }
 
     show(episode: Episode | undefined, index: number, from: number) {
       this.classList.toggle('empty', !episode);

@@ -1,5 +1,5 @@
 import type { Episode, Line } from './cuts.ts';
-import { tr } from './i18n.ts';
+import { tText, type Said } from '../components/shared.ts';
 
 export interface RecordingRow { name: string; bytes: number; seconds: number | null; episodes: number; reviewed: number; error?: string }
 export interface Recording { start: number; end: number; cameras: string[]; strip: Record<string, number[]>; lines: Line[]; episodes: Episode[]; revision: string; block: number }
@@ -26,13 +26,13 @@ export function post<T>(path: string, values: object, leaving = false): Promise<
   return ask<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: leaving && body.length < 60_000 });
 }
 
-/** what the server said, in English → in the language of the page, when it is one of these */
-export function inTheLanguage(message: string): string {
+/** what the server said, in English → in every language, when it is one of these */
+export function inTheLanguage(message: string): Said {
   const known: Record<string, string> = {
-    'no episode was seen by a person and marked as success': tr('data-studio.api.no_episode_was_seen_by'),
-    'srf bag info listed no topics': tr('data-studio.api.srf_bag_info_listed_no'),
-    'less than 20 GB left on the disk: nothing is exported': tr('data-studio.api.less_than_20_gb_left'),
-    'less than 20 GB left on the disk: no more pictures are unpacked': tr('data-studio.api.less_than_20_gb_left_2'),
+    'no episode was seen by a person and marked as success': 'data-studio.api.no_episode_was_seen_by',
+    'srf bag info listed no topics': 'data-studio.api.srf_bag_info_listed_no',
+    'less than 20 GB left on the disk: nothing is exported': 'data-studio.api.less_than_20_gb_left',
+    'less than 20 GB left on the disk: no more pictures are unpacked': 'data-studio.api.less_than_20_gb_left_2',
   };
-  return known[message] ?? message;
+  return known[message] ? tText(known[message]) : message;
 }

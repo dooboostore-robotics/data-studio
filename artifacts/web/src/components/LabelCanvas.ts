@@ -4,6 +4,7 @@ import { elementDefine, emitCustomEvent, event, eventWindow, onConnectedBodyLigh
 import type { LabelerPage } from '../utils/box_edit.ts';
 import { area, clamp, colorFor, ensureManualFrame, FACE_AXIS, FACE_COLORS, faceVecs, fitPolygon, hasManualFace, isOccluded, normAxis, r1, shortVariant, syncAxisFromTop, toggleFaceHidden, type BBox, type Box, type Face, type Point } from '../utils/boxes.ts';
 import { tr } from '../utils/i18n.ts';
+import { show, t, tText, type Said } from './shared.ts';
 
 const FONT = "-apple-system, 'Apple SD Gothic Neo', sans-serif", AXIS_COLOR = '#ff6bd6', PICKED = '#ffd166';
 
@@ -22,7 +23,7 @@ export interface LabelCanvas extends HTMLElement {
   /** size of the open picture */
   readonly size: string;
   /** no picture: this text */
-  empty(text: string): void;
+  empty(text: Said): void;
   /** the view is whole again; the picture before is seen until this one is there. False: another one was opened meanwhile */
   open(url: string): Promise<boolean>;
   draw(): void;
@@ -58,16 +59,16 @@ export default (w: Window & typeof globalThis) => {
     private noMenu = false;
 
     @onConnectedBodyLight
-    render() { return `<div id="canvasWrap"><canvas id="canvas"></canvas><div id="empty">${tr('data-studio.common.select_a_session')}</div></div>`; }
+    render() { return `<div id="canvasWrap"><canvas id="canvas"></canvas><div id="empty">${t('data-studio.common.select_a_session')}</div></div>`; }
 
     get dragging() { return !!this.drag; }
     get size() { return `${this.width}×${this.height}`; }
 
-    empty(text: string) {
+    empty(text: Said) {
       this.url = '';
       this.picture = undefined;
       this.note.hidden = false;
-      this.note.textContent = text;
+      show(this.note, text);
       this.draw();
     }
 
@@ -193,7 +194,7 @@ export default (w: Window & typeof globalThis) => {
       const [x, y] = this.place(e), px = x / this.k + this.panX, py = y / this.k + this.panY;
       this.zoom = clamp(this.zoom * (e.deltaY < 0 ? 1.25 : 0.8), 1, 8);
       this.pan(px - x / this.k, py - y / this.k); // the point under the mouse stays there
-      this.page.say(this.zoom > 1 ? tr('data-studio.label_canvas.zoom_right_middle_button_or', this.zoom.toFixed(1)) : tr('data-studio.common.original_size'));
+      this.page.say(this.zoom > 1 ? tText('data-studio.label_canvas.zoom_right_middle_button_or', this.zoom.toFixed(1)) : tText('data-studio.common.original_size'));
     }
     private pan(x: number, y: number) {
       this.panX = clamp(x, 0, this.width - this.width / this.zoom);
@@ -239,7 +240,7 @@ export default (w: Window & typeof globalThis) => {
           const hidden = toggleFaceHidden(box, face);
           page.touched();
           page.show();
-          page.say(hidden ? tr('data-studio.label_canvas.hidden_face_dashed_shift_click', face) : tr('data-studio.label_canvas.visible_face_solid_shift_click', face));
+          page.say(hidden ? tText('data-studio.label_canvas.hidden_face_dashed_shift_click', face) : tText('data-studio.label_canvas.visible_face_solid_shift_click', face));
         } else {
           ensureManualFrame(box);
           this.drag = { mode: 'face', which: face };
@@ -259,7 +260,7 @@ export default (w: Window & typeof globalThis) => {
         if (box.polygon!.length > 3) box.polygon!.splice(vertex, 1);
         page.touched();
         page.show();
-        page.say(tr('data-studio.label_canvas.outline_points', box.polygon!.length));
+        page.say(tText('data-studio.label_canvas.outline_points', box.polygon!.length));
       } else this.drag = { mode: 'vertex', vertex };
       return true;
     }
@@ -308,7 +309,7 @@ export default (w: Window & typeof globalThis) => {
       box.axis_len_px = Math.round(Math.max(8, 2 * Math.hypot(x - cx, y - cy) / this.k) * 10) / 10;
       box.lying = true;
       this.page.show();
-      this.page.say(tr('data-studio.label_canvas.long_axis_length_px', box.axis_deg, Math.round(box.axis_len_px)));
+      this.page.say(tText('data-studio.label_canvas.long_axis_length_px', box.axis_deg, Math.round(box.axis_len_px)));
     }
 
     @event('#canvas', 'mouseup')

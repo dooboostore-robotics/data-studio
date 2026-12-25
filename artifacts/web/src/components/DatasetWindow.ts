@@ -4,6 +4,7 @@ import { get, post } from '../utils/api.ts';
 import type { Kind } from '../utils/box_edit.ts';
 import { el } from '../utils/el.ts';
 import { tr } from '../utils/i18n.ts';
+import { t, tText, type Said } from './shared.ts';
 
 interface Row { name: string; path: string; done: number; labeled: number }
 interface Made { out: string; counts: Record<'train' | 'val' | 'test', number>; classes: Record<string, number>; command?: string }
@@ -29,13 +30,13 @@ export default (w: Window & typeof globalThis) => {
     render() {
       return `
         <dialog id="exportDlg">
-          <h3>${tr('data-studio.common.export_dataset')}</h3>
-          <div class="meta">${tr('data-studio.dataset_window.exports_reviewed_green_images_to', '<code><span id="exportOutRoot">…</span>/&lt;name&gt;/{train,val,test}</code>')}</div>
+          <h3>${t('data-studio.common.export_dataset')}</h3>
+          <div class="meta">${t('data-studio.dataset_window.exports_reviewed_green_images_to', '<code><span class="out-root">…</span>/&lt;name&gt;/{train,val,test}</code>')}</div>
           <div id="exportSessions"></div>
-          <label><input id="exportAuto" type="checkbox"> ${tr('data-studio.dataset_window.include_unreviewed_auto_copied_as')} <span class="meta">${tr('data-studio.dataset_window.unchecked_labels_get_mixed_in')}</span></label>
-          <label>${tr('data-studio.common.name')} <input id="exportName" type="text" size="14"></label>
+          <label><input id="exportAuto" type="checkbox"> ${t('data-studio.dataset_window.include_unreviewed_auto_copied_as')} <span class="meta">${t('data-studio.dataset_window.unchecked_labels_get_mixed_in')}</span></label>
+          <label>${t('data-studio.common.name')} <input id="exportName" type="text" size="14"></label>
           <div id="exportResult" class="meta"></div>
-          <div class="row"><button type="button" id="exportGo" class="primary">${tr('data-studio.common.export')}</button> <button type="button" id="exportCopy" hidden>${tr('data-studio.dataset_window.copy_training_command')}</button> <button type="button" id="exportClose">${tr('data-studio.common.close')}</button></div>
+          <div class="row"><button type="button" id="exportGo" class="primary">${t('data-studio.common.export')}</button> <button type="button" id="exportCopy" hidden>${t('data-studio.dataset_window.copy_training_command')}</button> <button type="button" id="exportClose">${t('data-studio.common.close')}</button></div>
         </dialog>`;
     }
 
@@ -44,7 +45,7 @@ export default (w: Window & typeof globalThis) => {
       const { sessions, next, out_root } = await get<{ sessions: Row[]; next: string; out_root: string }>('/api/export-info', { root });
       this.choose(sessions, session);
       this.name.value = next;
-      this.querySelector('#exportOutRoot')!.textContent = out_root;
+      this.querySelectorAll('.out-root').forEach((node) => { node.textContent = out_root; });
       this.result.textContent = tr('data-studio.dataset_window.output', `${out_root}/<name>`);
       this.copyButton.hidden = true;
       this.dialog.showModal();
@@ -75,12 +76,12 @@ export default (w: Window & typeof globalThis) => {
     async onCopy() {
       try {
         await w.navigator.clipboard.writeText(this.command);
-        this.say(tr('data-studio.dataset_window.copied_the_training_command'), 'good');
-      } catch { this.say(tr('data-studio.dataset_window.copy_failed_select_it_and'), ''); }
+        this.say(tText('data-studio.dataset_window.copied_the_training_command'), 'good');
+      } catch { this.say(tText('data-studio.dataset_window.copy_failed_select_it_and'), ''); }
     }
 
     @emitCustomEvent('said')
-    private say(text: string, kind: Kind) { return { text, kind }; }
+    private say(text: Said, kind: Kind) { return { text, kind }; }
 
     @eventClickDelegateLight('#exportClose')
     onClose() { this.dialog.close(); }

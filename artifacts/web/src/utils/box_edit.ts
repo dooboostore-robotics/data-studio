@@ -1,6 +1,6 @@
 // The boxes of the picture that is open, which one is picked, and what a person may do with them. Every change can be undone
 import { boxLongAxis, clearFaceFrame, clone, ensureManualFrame, hasManualFace, initFaceFrame, isOccluded, normAxis, resetFaceFrame, rotateFaceFrame, syncAxisFromTop, type Box } from './boxes.ts';
-import { tr } from './i18n.ts';
+import { tText, type Said } from '../components/shared.ts';
 
 export type Kind = '' | 'good' | 'error';
 
@@ -13,7 +13,7 @@ export interface LabelerPage {
   readonly busy: boolean;
   /** the switches of <label-settings> */
   readonly shows: { faces: boolean; outlines: boolean; dropped: boolean; autoDirection: boolean };
-  say(text: string, kind?: Kind): void;
+  say(text: Said, kind?: Kind): void;
   /** changed by hand: it is saved, while dragging when the button is let go */
   touched(): void;
   /** draws the picture, and the list of boxes when they may have changed */
@@ -48,12 +48,12 @@ export class BoxEdit {
   }
   undo() {
     const before = this.before.pop();
-    if (!before) return this.page.say(tr('data-studio.box_edit.nothing_to_undo'));
+    if (!before) return this.page.say(tText('data-studio.box_edit.nothing_to_undo'));
     this.boxes = before;
     this.selected = -1;
     this.done();
   }
-  private done(text?: string, kind?: Kind) {
+  private done(text?: Said, kind?: Kind) {
     this.page.touched();
     this.page.show();
     if (text) this.page.say(text, kind);
@@ -72,7 +72,7 @@ export class BoxEdit {
     this.keep();
     this.boxes.splice(this.selected, 1);
     this.selected = -1;
-    this.done(tr('data-studio.box_edit.box_deleted_enter_saves_as'));
+    this.done(tText('data-studio.box_edit.box_deleted_enter_saves_as'));
   }
 
   setClass(variant: string) {
@@ -100,7 +100,7 @@ export class BoxEdit {
       box.axis_len_px ??= Math.round(Math.max(box.bbox[2] - box.bbox[0], box.bbox[3] - box.bbox[1]) * 10) / 10; // the first time: the long side of the box
       syncAxisFromTop(box);
     }
-    this.done(lying ? tr('data-studio.box_edit.lying_long_axis_drag_the', box.axis_deg) : tr('data-studio.box_edit.standing_no_direction'));
+    this.done(lying ? tText('data-studio.box_edit.lying_long_axis_drag_the', box.axis_deg) : tText('data-studio.box_edit.standing_no_direction'));
   }
 
   rotate(degrees: number) {
@@ -120,7 +120,7 @@ export class BoxEdit {
     if (this.box?.axis_deg == null) return;
     this.keep();
     this.box.axis_deg = null;
-    this.done(tr('data-studio.box_edit.angle_cleared_lying_direction_unknown'));
+    this.done(tText('data-studio.box_edit.angle_cleared_lying_direction_unknown'));
   }
 
   toggleFaces() {
@@ -129,14 +129,14 @@ export class BoxEdit {
     this.keep();
     const manual = hasManualFace(box);
     if (manual) clearFaceFrame(box); else ensureManualFrame(box);
-    this.done(manual ? tr('data-studio.box_edit.manual_faces_off_back_to') : tr('data-studio.box_edit.manual_faces_on_drag_the'));
+    this.done(manual ? tText('data-studio.box_edit.manual_faces_off_back_to') : tText('data-studio.box_edit.manual_faces_on_drag_the'));
   }
 
   directAll() {
-    if (!this.boxes.length) return this.page.say(tr('data-studio.box_edit.no_boxes'));
+    if (!this.boxes.length) return this.page.say(tText('data-studio.box_edit.no_boxes'));
     this.keep();
     this.boxes.forEach(resetFaceFrame);
-    this.done(tr('data-studio.box_edit.directions_set_drag_the_6'));
+    this.done(tText('data-studio.box_edit.directions_set_drag_the_6'));
   }
 
   /** a draft that was left out becomes a box */

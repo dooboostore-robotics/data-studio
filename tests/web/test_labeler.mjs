@@ -48,16 +48,16 @@ test('Korean, and names from outside are only ever text', async () => {
   const page = await open(`${server.origin}/?lang=ko`, [1600, 900]);
   try {
     await sleep(1200);
-    assert.equal(await page.evaluate("document.querySelector('#exportBtn').textContent"), '데이터셋 내보내기');
+    assert.equal(await page.evaluate("document.querySelector('#exportBtn').innerText"), '데이터셋 내보내기');
     assert.ok((await page.evaluate("document.querySelector('#classSel').textContent")).includes(NASTY));
     server.says.fail = '/api/label';
     await page.evaluate("document.querySelector('#saveBtn').click()");
     await sleep(300);
     server.says.fail = '';
-    assert.ok((await page.evaluate("document.querySelector('#status').textContent")).includes(NASTY), 'the error is said, as text');
+    assert.ok((await page.evaluate("document.querySelector('#status').innerText")).includes(NASTY), 'the error is said, as text');
     assert.equal(await page.evaluate('window.hit ?? 0'), 0);
-    await page.evaluate("(() => { const s = document.querySelector('#language'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
-    await sleep(1500);
-    assert.deepEqual(await page.evaluate("[document.querySelector('#exportBtn').textContent, document.querySelector('#language').value, location.search]"), ['Export dataset', 'en', '?lang=en']);
+    await page.evaluate("(() => { window.same = true; const s = document.querySelector('#language'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await sleep(200);
+    assert.deepEqual(await page.evaluate("[document.querySelector('#exportBtn').innerText, document.querySelector('#undoBtn').title, document.querySelector('#viewSel').options[0].text, location.search, window.same]"), ['Export dataset', 'Undo (Ctrl+Z)', 'All', '?lang=en', true]);
   } finally { await page.close(); }
 });
