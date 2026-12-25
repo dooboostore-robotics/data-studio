@@ -79,6 +79,6 @@ git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-dev
 web/build.sh      # Node ≥ 24, pnpm, 시험에는 Google Chrome
 ```
 
-`build.json` 에 packages 의 어느 커밋으로 빌드했는지 적혀 있고, `web/src` 와 빌드한 화면이 어긋나면 시험이 떨어진다. `web/src/general` 의 부품 (`<time-line>`, `<pick-list>`) 은 녹화를 전혀 모른다.
+`build.json` 에 packages 의 어느 커밋으로 빌드했는지 적혀 있고, `web/src` 와 빌드한 화면이 어긋나면 시험이 떨어진다. `<time-line>` 과 `<pick-list>` 는 packages 의 `simple-web-component-library` 에서 오고 녹화를 전혀 모른다: 고칠 일은 거기서 고친다.
 
 녹화 이름 · 토픽 · 작업 글처럼 바깥에서 온 글은 글이나 프로퍼티로만 넣고, HTML 이나 속성에는 넣지 않는다. 서버도 `studio.js` 말고는 아무것도 실행하지 못하게 하는 보안 정책 (CSP) 을 보낸다.

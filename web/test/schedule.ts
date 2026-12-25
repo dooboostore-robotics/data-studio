@@ -1,8 +1,10 @@
-// The time line outside data-studio: a day of a person, written as child tags. If this needs a change in general/, it is not general.
+// The parts of the library that the editor uses, without data-studio: a day of a person, written as child tags
 import 'reflect-metadata';
-import defineTimeLine, { type TimeLine } from '../src/general/time-line.ts';
+import definePickList from '@dooboostore/simple-web-component-library/PickList';
+import defineTimeLine, { type TimeLine } from '@dooboostore/simple-web-component-library/TimeLine';
 
 defineTimeLine(window);
+definePickList(window);
 document.body.innerHTML = `
   <time-line min="0" max="1440" step="15" value="540">
     <time-track id="work" label="Work"></time-track>

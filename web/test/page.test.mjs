@@ -192,6 +192,44 @@ test('the time line shows a day of a person, without knowing', async () => {
     assert.deepEqual(touched.filter(([type]) => type === 'change').length, 1);
     assert.equal(touched.at(-1)[0], 'change');
 
+    // by keyboard: pick by start, move an edge to the head; pick-item tags
+    await page.evaluate("window.said.length = 0; const l = document.querySelector('time-line'); l.selected = null; l.value = 0; l.focus()");
+    const heard = async () => JSON.parse(await page.evaluate("JSON.stringify(window.said.splice(0).filter(([type]) => type !== 'input'))"));
+    await page.key('[');
+    assert.deepEqual(await heard(), [], 'nothing is picked');
+    await page.key('ArrowDown');
+    assert.deepEqual(await heard(), [['span-select', { id: 'meeting' }], ['change', { value: 600 }]]);
+    assert.equal(await page.evaluate("document.querySelector('time-line').getAttribute('aria-valuetext')"), '10:00, Meeting');
+    await page.key('ArrowRight');
+    await page.key('[');
+    assert.deepEqual(await heard(), [['change', { value: 615 }]], 'the meeting may not move');
+    await page.key('ArrowDown');
+    await page.key('ArrowDown');
+    await page.key(']');
+    assert.deepEqual(await heard(), [['span-select', { id: 'lunch' }], ['change', { value: 720 }]], 'the last one; an end is after its start');
+    await page.key('ArrowRight');
+    await page.key('[');
+    const [, moved] = await heard();
+    assert.equal(moved[0], 'span-change');
+    assert.deepEqual([moved[1].id, moved[1].start, moved[1].previous.start], ['lunch', 735, 720]);
+    await page.key('Home');
+    await page.key('ArrowUp');
+    assert.deepEqual((await heard()).at(-2), ['span-select', { id: 'meeting' }]);
+
+    assert.equal(await page.evaluate(`(async () => {
+      const list = document.createElement('pick-list'), wait = () => new Promise((ok) => setTimeout(ok, 50)), rows = () => list.shadowRoot.querySelectorAll('button').length, seen = [];
+      list.innerHTML = '<pick-item id="a" label="A"></pick-item><pick-item id="b" label="B"></pick-item>';
+      document.body.append(list);
+      await wait(); seen.push(rows());
+      list.replaceChildren();
+      await wait(); seen.push(rows());
+      list.items = [{ id: 'c', label: 'C' }];
+      list.title = 'x';
+      await wait(); seen.push(rows());
+      list.remove();
+      return seen.join();
+    })()`), '2,0,1');
+
     // without span tags the spans are a property, and the track tags leave it alone
     await page.evaluate("document.querySelectorAll('time-span').forEach((s) => s.remove())");
     await sleep(50);

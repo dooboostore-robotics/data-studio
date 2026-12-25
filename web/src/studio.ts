@@ -5,9 +5,9 @@ import { get, link, post, Refused, type Recording, type RecordingRow } from './a
 import defineCameraView, { type CameraView } from './camera-view.ts';
 import { fits, isCommand, isGripper, isJoint, isMeasured, isVelocity, lastAt, ofTheRobot, resize, split, suggest, trim, type Episode, type Line } from './cuts.ts';
 import defineExportWindow, { type ExportWindow } from './export-window.ts';
-import { el } from './general/el.ts';
-import definePickList, { type PickList } from './general/pick-list.ts';
-import defineTimeLine, { type TimeLine, type TimeLineChange, type TimeLineRect, type TimeLineSpan } from './general/time-line.ts';
+import { el } from './el.ts';
+import definePickList, { type PickList } from '@dooboostore/simple-web-component-library/PickList';
+import defineTimeLine, { type TimeLine, type TimeLineChange, type TimeLineRect, type TimeLineSpan } from '@dooboostore/simple-web-component-library/TimeLine';
 import definePiecePanel, { type PiecePanel } from './piece-panel.ts';
 import { clock, tr } from './text.ts';
 import { url } from './url.ts';

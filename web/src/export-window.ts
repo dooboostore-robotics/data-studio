@@ -1,7 +1,7 @@
 // <export-window>: the pieces that were judged → a dataset
 import { elementDefine, eventClickDelegateLight, eventSubmitDelegateLight, onConnectedBodyLight, query, replaceChildren } from '@dooboostore/simple-web-component';
 import { get, post, type ExportState, type RecordingRow } from './api.ts';
-import { el } from './general/el.ts';
+import { el } from './el.ts';
 import { tr } from './text.ts';
 
 export interface ExportWindow extends HTMLElement { open(name: string, cameras: string[], rows: RecordingRow[]): Promise<void> }

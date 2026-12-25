@@ -79,6 +79,6 @@ git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-dev
 web/build.sh      # Node ≥ 24, pnpm, Google Chrome for the tests
 ```
 
-`build.json` says from which commit of packages the page was built, and a test fails when `web/src` and the built page differ. Parts in `web/src/general` (`<time-line>`, `<pick-list>`) know nothing about recordings.
+`build.json` says from which commit of packages the page was built, and a test fails when `web/src` and the built page differ. `<time-line>` and `<pick-list>` come from its `simple-web-component-library` and know nothing about recordings: change them there.
 
 Text from outside — names of recordings, topics, tasks — only goes in as text or through properties, never into HTML or attributes. The server also sends a content security policy that runs nothing but `studio.js`.

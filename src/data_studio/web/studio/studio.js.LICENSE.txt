@@ -1,4 +1,4 @@
-@dooboostore/core, core-web, simple-web-component
+@dooboostore/core, core-web, simple-web-component, simple-web-component-library
 
 Copyright (c) 2016-21 these people
 

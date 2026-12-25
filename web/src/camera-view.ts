@@ -2,7 +2,7 @@
 import { elementDefine, onConnectedBodyLight, replaceChildren } from '@dooboostore/simple-web-component';
 import { get, link, type Recording } from './api.ts';
 import { lastAt } from './cuts.ts';
-import { el } from './general/el.ts';
+import { el } from './el.ts';
 
 type Block = Record<string, number[]>;
 

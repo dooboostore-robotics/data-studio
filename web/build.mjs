@@ -12,7 +12,7 @@ await bundle('src/studio.ts', join(out, 'studio.js'));
 
 // studio.js carries their code, so their licences go with it
 writeFileSync(join(out, 'studio.js.LICENSE.txt'), [
-  ['@dooboostore/core, core-web, simple-web-component', join(packages, 'LICENSE.md')], ['reflect-metadata', join(here, 'node_modules/reflect-metadata/LICENSE')],
+  ['@dooboostore/core, core-web, simple-web-component, simple-web-component-library', join(packages, 'LICENSE.md')], ['reflect-metadata', join(here, 'node_modules/reflect-metadata/LICENSE')],
 ].map(([name, file]) => `${name}\n\n${readFileSync(file, 'utf8').trim()}\n`).join('\n---\n\n'));
 
 // tests/test_studio_web.py works these out again without Node

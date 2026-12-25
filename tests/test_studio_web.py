@@ -28,13 +28,6 @@ class StudioPageTest(unittest.TestCase):
             for define in re.findall(r"@elementDefine\([^)]*\)", path.read_text(encoding="utf-8")):
                 self.assertIn("window:", define, name)
 
-    def test_general_parts_know_nothing_of_robots(self):
-        for name, path in FILES:
-            if name.startswith("general/"):
-                text = path.read_text(encoding="utf-8")
-                self.assertNotRegex(text, r"(?i)\b(bag|topic|episode|success|failure|robot|recording|gripper)s?\b", name)
-                self.assertNotRegex(text, r"from '\.\./", name)
-
 
 if __name__ == "__main__":
     unittest.main()
