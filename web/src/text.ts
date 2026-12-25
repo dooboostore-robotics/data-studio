@@ -21,6 +21,7 @@ const ko: Record<string, string> = {
   'Exports are off: start data-studio with --lerobot-python': '내보낼 수 없다: data-studio 를 --lerobot-python 과 함께 켠다',
   'All recordings': '모든 녹화', 'This recording': '이 녹화만',
   'no episode was seen by a person and marked as success': '사람이 보고 성공이라 한 토막이 없다',
+  'srf bag info listed no topics': '녹화에서 토픽을 못 읽었다',
   'less than 20 GB left on the disk: nothing is exported': '디스크에 20 GB 도 안 남았다: 내보내지 않는다',
   'less than 20 GB left on the disk: no more pictures are unpacked': '디스크에 20 GB 도 안 남았다: 사진을 더 풀지 않는다',
 };

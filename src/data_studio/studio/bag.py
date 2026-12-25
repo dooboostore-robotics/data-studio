@@ -28,7 +28,9 @@ class Srf:
         except subprocess.CalledProcessError as error:
             raise ValueError((error.stderr or error.stdout).strip()[-300:] or "srf bag info failed") from None
         seconds = re.search(r"^duration:\s+([\d.]+)", text, re.M)
-        table = re.findall(r"^(\S+)\s+(\w+/\w+)\s+\d+\s+\S+\s*$", text, re.M)
+        table = re.findall(r"^(\S+)\s+(\w+/\w+)\s+\d+\s", text, re.M)  # whatever columns follow the count
+        if not table:
+            raise ValueError("srf bag info listed no topics")
         return {"seconds": float(seconds.group(1)) if seconds else 0.0, "topics": dict(table)}
 
     def read(self, path: Path, topics, start: float = 0.0, end: float = 0.0, every: float = 0.0) -> Iterator[tuple[dict, bytes]]:

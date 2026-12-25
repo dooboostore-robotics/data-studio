@@ -7,6 +7,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 
 from data_studio.studio import project
+from data_studio.studio.bag import Srf
 from data_studio.studio.export import Exporter, Track, align, options
 from data_studio.studio.login import PinLogin, own_page, this_pc
 from data_studio.studio.pictures import Pictures
@@ -69,6 +70,28 @@ class ProjectTest(Folder):
         for name in ("../outside.mcap", "link.mcap", str(self.root.parent / "outside.mcap"), "a.studio/episodes.jsonl", "none.mcap"):
             with self.assertRaises(ValueError, msg=name):
                 project.resolve(self.root, name)
+
+
+INFO = """file:      a.mcap
+duration:  45.01 s
+messages:  28720
+
+topic                        type                                 count        Hz       size  gaps (>3x median)
+tf_static                    tf2_msgs/TFMessage                       2         -     2.2 KB  -
+camera/color/image_raw       sensor_msgs/Image                      596      13.5    10.9 MB  2 (max 0.11s)
+"""
+
+
+class SrfTest(Folder):
+    def test_topics_of_what_srf_bag_info_prints(self):
+        srf = self.root / "srf"
+        for text, topics in ((INFO, {"tf_static": "tf2_msgs/TFMessage", "camera/color/image_raw": "sensor_msgs/Image"}), ("duration:  1 s\n", None)):
+            srf.write_text(f"#!/bin/sh\ncat <<'END'\n{text}END\n")
+            srf.chmod(0o755)
+            if topics:
+                self.assertEqual(Srf(str(srf)).info(self.bag), {"seconds": 45.01, "topics": topics})
+            else:  # never "all of them"
+                self.assertRaisesRegex(ValueError, "no topics", Srf(str(srf)).info, self.bag)
 
 
 class PicturesTest(Folder):
