@@ -133,7 +133,7 @@ bottle/plastic
 | `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | 주소(`0.0.0.0` 은 네트워크에 연다 — 로그인이 없다) |
 | `--import-from` | `DATA_STUDIO_IMPORT_FROM` | 끔 | 원본 세션이 있는 읽기 전용 폴더. **Import** 가 하나를 `--root` 로 복사 |
 | `--detect-url` | `DATA_STUDIO_DETECT_URL` | 끔 | HTTP 초안 모델의 검출 서버, 예: `http://127.0.0.1:8768` |
-| `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO 가중치: 이름 또는 `.pt` / `.onnx` 경로 |
+| `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO 가중치: 이름 또는 `.pt` / `.onnx` 경로. 화면에서는 같은 폴더의 파일만 고를 수 있다 |
 | `--prompt` | `DATA_STUDIO_PROMPT` | 클래스 이름에서 | Grounding DINO 프롬프트 |
 | `--include` · `--exclude` | `DATA_STUDIO_INCLUDE` · `DATA_STUDIO_EXCLUDE` | — | 쉼표로 구분한 단어에 맞는 초안만 남김 / 버림(UI 에서도 바꿀 수 있음) |
 | `--static-box LABEL:x0,y0,x1,y1[@MATCH]` | `DATA_STUDIO_STATIC_BOXES`(`;` 로 구분) | — | 항상 같은 자리에 있는 것, 예: 손목 카메라 아래의 집게(아래). 여러 번 지정 가능. |

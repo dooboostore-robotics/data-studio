@@ -133,7 +133,7 @@ Anything else is dropped rather than guessed. See [`examples/classes.json`](exam
 | `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | Address (`0.0.0.0` opens it to the network — there is no login) |
 | `--import-from` | `DATA_STUDIO_IMPORT_FROM` | off | Read-only folder of original sessions; **Import** copies one into `--root` |
 | `--detect-url` | `DATA_STUDIO_DETECT_URL` | off | Detection server for the HTTP drafter, e.g. `http://127.0.0.1:8768` |
-| `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO weights: name or `.pt` / `.onnx` path |
+| `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO weights: name or `.pt` / `.onnx` path. The page may choose only files in the same folder |
 | `--prompt` | `DATA_STUDIO_PROMPT` | from the class names | Grounding DINO prompt |
 | `--include` · `--exclude` | `DATA_STUDIO_INCLUDE` · `DATA_STUDIO_EXCLUDE` | — | Keep only / drop drafts matching these comma-separated words (also editable in the UI) |
 | `--static-box LABEL:x0,y0,x1,y1[@MATCH]` | `DATA_STUDIO_STATIC_BOXES` (`;`-separated) | — | Something always at the same place, e.g. a gripper under a wrist camera (below). Repeatable. |

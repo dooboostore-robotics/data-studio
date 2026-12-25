@@ -1,13 +1,16 @@
 """HTTP drafter against a fake detection server, and the labeler server end to end."""
 import io
 import json
+import sys
 import tempfile
 import threading
+import types
 import unittest
 from email.parser import BytesParser
 from email.policy import default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -170,6 +173,32 @@ class LabelerServerTest(WithDetectServer):
             self.assertEqual(self.status(f"/api/image?{query}"), 400, query)
         for root in (self.tmp, "/"):
             self.assertEqual(self.status(f"/api/sessions?root={root}"), 400)
+
+    def test_yolo_opens_only_files_beside_its_model(self):
+        models, opened = self.tmp / "models", []
+        models.mkdir()
+        for file in (models / "a.pt", models / "b.pt", self.tmp / "evil.pt", self.root / "evil.pt"):
+            file.touch()
+        (models / "link.pt").symlink_to(self.tmp / "evil.pt")
+        self.server.drafters.yolo.default_model = str(models / "a.pt")
+
+        class Model:
+            def __init__(self, path):
+                opened.append(path)
+
+            def predict(self, **_):
+                return []
+
+        def status(name):
+            return self.status("/api/autolabel", {"session": "s1", "image": "01_a/rs_color/0001.jpg", "backend": "yolo", "yolo_model": name},
+                               Content_Type="application/json")
+
+        with mock.patch.dict(sys.modules, {"ultralytics": types.SimpleNamespace(YOLO=Model)}):
+            for name in (self.tmp / "evil.pt", "../evil.pt", self.root / "evil.pt", "link.pt", "missing.pt", "https://example.com/x.pt"):
+                self.assertEqual(status(str(name)), 500, name)
+            self.assertEqual(opened, [])
+            self.assertEqual([status(""), status("b.pt")], [200, 200])
+        self.assertEqual(opened, [str(models / "a.pt"), str(models / "b.pt")])
 
     def test_strangers_pages_are_refused(self):
         body = {"session": "s1", "image": "01_a/rs_color/0001.jpg", "objects": []}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 
 from data_studio.classes import match_class
 from data_studio.labeling.labels import clamp_box, dedupe_objects
@@ -21,12 +22,23 @@ class YoloDrafter:
     def health(self) -> dict:
         return {"loaded": self.model is not None, "model": self.name or self.default_model, "error": self.error}
 
+    def path_of(self, name: str) -> str:
+        """The page chooses among the files beside the ``--yolo-model``: opening a ``.pt`` runs the code in it."""
+        if name == self.default_model:
+            return name
+        folder = Path(self.default_model).expanduser().resolve().parent
+        path = (folder / name).resolve()
+        if path.parent != folder or not path.is_file():
+            raise ValueError(f"no such YOLO model in {folder}: {name} (--yolo-model chooses the folder)")
+        return str(path)
+
     def load(self, model_name: str | None):
         name = (model_name or self.default_model).strip()
         if self.model is not None and self.name == name:
             return
+        path = self.path_of(name)
         from ultralytics import YOLO
-        self.model = YOLO(name)
+        self.model = YOLO(path)
         self.name = name
         self.error = ""
 

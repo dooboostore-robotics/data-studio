@@ -145,7 +145,7 @@
         <label>Text <input id="textThr" type="range" min="0.1" max="0.8" step="0.05" value="0.25"><span id="textThrVal" class="meta">0.25</span></label>
       </span>
       <span id="yoloSettings" hidden>
-        <label>YOLO model <input id="yoloModel" type="text" placeholder="yolo11n.pt or a .pt/.onnx path"></label>
+        <label>YOLO model <input id="yoloModel" type="text" placeholder="yolo11n.pt or a .pt/.onnx beside it"></label>
       </span>
       <span id="confSettings" hidden>
         <label>Confidence <input id="yoloConf" type="range" min="0.05" max="0.9" step="0.05" value="0.3"><span id="yoloConfVal" class="meta">0.30</span></label>
@@ -357,6 +357,15 @@ async function boot() {
   } catch (error) { fail(error); }
 }
 
+const sessionText = (name, images, labels) => `${name}  ·  ${images} images  ·  ${labels} labels`;
+
+function showLabelCount() {  // above the picture and in the list of sessions
+  const text = sessionText(state.session.name, state.images.length, Object.keys(state.labels).length);
+  $("sessionMeta").textContent = text;
+  const option = [...$("sessionSel").options].find((item) => item.value === state.session.path);
+  if (option) option.textContent = text;
+}
+
 async function loadSessions() {
   try {
     state.root = $("root").value.trim();
@@ -367,7 +376,7 @@ async function loadSessions() {
     for (const session of state.sessions) {
       const option = document.createElement("option");
       option.value = session.path;
-      option.textContent = `${session.name}  ·  ${session.images} images  ·  ${session.labels} labels`;
+      option.textContent = sessionText(session.name, session.images, session.labels);
       select.appendChild(option);
     }
     if (!state.sessions.length) {
@@ -399,7 +408,7 @@ async function loadSession(path) {
     state.boxes = [];
     state.selected = -1;
     state.dirty = false;
-    $("sessionMeta").textContent = `${data.name} · ${state.images.length} images · ${Object.keys(state.labels).length} labels`;
+    showLabelCount();
     const classSelect = $("classSel");
     classSelect.innerHTML = "";
     for (const name of state.classes) {
@@ -1278,9 +1287,7 @@ async function saveLabel(silent = false, reviewed = statusOf(state.currentKey) =
   }
   if (key === state.currentKey && version === state.version) state.dirty = false;
   if (key === state.currentKey) markFrameLabeled(); else { renderFrameList(); updateCounts(); }
-  if (state.session) {
-    $("sessionMeta").textContent = `${state.session.name} · ${state.images.length} images · ${Object.keys(state.labels).length} labels`;
-  }
+  if (state.session) showLabelCount();
   if (!silent) showStatus(`Saved (${reviewed ? "reviewed" : "unreviewed — Enter marks reviewed"}) · ${objects.length} boxes · ${key}`, "good");
 }
 
@@ -1685,7 +1692,7 @@ async function restoreOriginal(all) {
     state.selected = -1;
     state.ghosts = [];
     state.dirty = false;
-    $("sessionMeta").textContent = `${state.session.name} · ${state.images.length} images · ${Object.keys(state.labels).length} labels`;
+    showLabelCount();
     renderFrameList();
     draw();
     showStatus(`Restored original — ${data.restored} images (${data.source})`, "good");
