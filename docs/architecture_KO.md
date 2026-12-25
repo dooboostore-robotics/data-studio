@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     C["수집기<br/>아무 로봇"] -- "그림" --> S[("세션 폴더")]
-    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["labeling/server"]
+    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["server · labeling/api"]
     SV <-- "labels.jsonl" --> S
     SV --> D["drafter<br/>DINO · YOLO · HTTP · SAM"]
     SV --> X["labeling/export"]
@@ -18,7 +18,8 @@ flowchart LR
 
 | 부분 | 코드 | 하는 일 |
 |---|---|---|
-| 서버 | `labeling/server.py` | 아래의 HTTP API, 고정 네모, 초안을 그린 뒤의 정리 |
+| 서버 | `server.py` · `page.py` | 두 화면 (`/labeler`, `/editor`) 과 대문 (`/`), 누가 들어올 수 있는지 |
+| 라벨링 | `labeling/api.py` | 아래의 HTTP API, 고정 네모, 초안을 그린 뒤의 정리 |
 | 세션 | `labeling/sessions.py` | 세션과 그림을 찾고, 라벨을 읽고 쓰고, 가져오고 되돌린다. 모든 경로가 준 폴더 안에 머물게 한다 |
 | 라벨 | `labeling/labels.py` | 네모 · 윤곽 · 긴 축의 셈, 겹친 것, 넣기 / 빼기, 시뮬레이터 물체의 면 |
 | drafter | `drafters/` | `detect(...) -> (objects, device)` 와 `health()` |
@@ -82,6 +83,6 @@ stateDiagram-v2
 | GET | `/api/importable` · `/api/export-info` | Import 와 Export 가 내놓을 수 있는 것 |
 | POST | `/api/autolabel` · `/api/refine` | 그림 한 장의 초안 · 네모 → mask |
 | POST | `/api/label` · `/api/review` · `/api/restore` | 그림 한 장 저장 · 확인 표시 · 원래 라벨로 되돌리기 |
-| POST | `/api/import` · `/api/export` | 세션을 `--root` 로 복사 · 데이터셋 쓰기 |
+| POST | `/api/import` · `/api/export` | 세션을 `--sessions` 로 복사 · 데이터셋 쓰기 |
 
-로그인은 없다. `--host` 로 따로 말하지 않으면 `127.0.0.1` 에서만 듣는다. 다른 웹 페이지에서 온 요청은 거절하고 (`Host`, `Origin`), POST 는 JSON 만 받고, `--root` 밖은 열지 않는다.
+`--host` 로 따로 말하지 않으면 `127.0.0.1` 에서만 듣는다. 다른 기기는 터미널에 나온 PIN 을 넣어야 한다. 다른 웹 페이지에서 온 요청은 거절하고 (`Host`, `Origin`), POST 는 JSON 만 받고, `--sessions` 밖은 열지 않는다.

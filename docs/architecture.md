@@ -9,7 +9,7 @@ English · [한국어](architecture_KO.md)
 ```mermaid
 flowchart LR
     C["collector<br/>any robot"] -- "images" --> S[("session folder")]
-    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["labeling/server"]
+    UI["artifacts/web<br/>&lt;data-labeler&gt;"] <-- "HTTP API" --> SV["server · labeling/api"]
     SV <-- "labels.jsonl" --> S
     SV --> D["drafters<br/>DINO · YOLO · HTTP · SAM"]
     SV --> X["labeling/export"]
@@ -18,7 +18,8 @@ flowchart LR
 
 | Part | Code | What it does |
 |---|---|---|
-| server | `labeling/server.py` | The HTTP API below, static boxes, clean-up after drafting |
+| server | `server.py` · `page.py` | Both pages (`/labeler`, `/editor`) and the front door (`/`), who may come in |
+| labeling | `labeling/api.py` | The HTTP API below, static boxes, clean-up after drafting |
 | sessions | `labeling/sessions.py` | Finds sessions and images, reads and writes labels, import and restore. Keeps every path inside the given folders |
 | labels | `labeling/labels.py` | Box, outline and long-axis geometry, duplicates, include / exclude, faces of simulator objects |
 | drafters | `drafters/` | `detect(...) -> (objects, device)` and `health()` |
@@ -79,6 +80,6 @@ No topics: data-studio does not know any robot. Its interfaces are the [session 
 | GET | `/api/importable` · `/api/export-info` | What Import and Export can offer |
 | POST | `/api/autolabel` · `/api/refine` | Draft one image · box → mask |
 | POST | `/api/label` · `/api/review` · `/api/restore` | Save one image · mark reviewed · original labels back |
-| POST | `/api/import` · `/api/export` | Copy a session into `--root` · write a dataset |
+| POST | `/api/import` · `/api/export` | Copy a session into `--sessions` · write a dataset |
 
-There is no login: it listens on `127.0.0.1` unless `--host` says otherwise. Requests from another web page are refused (`Host`, `Origin`), POST takes JSON only, and nothing outside `--root` is opened.
+It listens on `127.0.0.1` unless `--host` says otherwise; other devices then type the PIN shown on the terminal. Requests from another web page are refused (`Host`, `Origin`), POST takes JSON only, and nothing outside `--sessions` is opened.

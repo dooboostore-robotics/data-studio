@@ -31,7 +31,7 @@ PYTHONPATH=src python3 -m data_studio export \
 
 ## 녹화를 에피소드로
 
-`data-studio edit` 는 srf 녹화 (`*.mcap`) 를 영상 편집기처럼 연다. 에피소드로 자르고, 성공과 실패를 표시하고, 되돌리고, 모방 학습용 LeRobot 데이터셋으로 내보낸다. 녹화 원본은 절대 고치지 않는다. 휴대폰 화면 크기에도 맞는다. 쓰는 법: [편집기](docs/editor_KO.md).
+`data-studio serve --recordings` 는 srf 녹화 (`*.mcap`) 를 영상 편집기처럼 연다. 에피소드로 자르고, 성공과 실패를 표시하고, 되돌리고, 모방 학습용 LeRobot 데이터셋으로 내보낸다. 녹화 원본은 절대 고치지 않는다. 휴대폰 화면 크기에도 맞는다. 쓰는 법: [편집기](docs/editor_KO.md).
 
 ![편집기: 카메라 사진, 관절 값, 토막 하나가 있는 시간 막대](docs/images/editor.png)
 
@@ -67,7 +67,7 @@ flowchart LR
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-studio && ./run.sh --root examples --classes examples/classes.json
+git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-studio && ./run.sh --sessions examples --classes examples/classes.json
 # → http://127.0.0.1:7860/
 ```
 
@@ -88,7 +88,7 @@ git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-stu
 
 ```bash
 pip install "data-studio[yolo,groundingdino] @ git+https://github.com/dooboostore-robotics/data-studio.git"
-data-studio label --root ./sessions --classes ./classes.json
+data-studio serve --sessions ./sessions --classes ./classes.json --recordings ./recordings
 data-studio export --session ./sessions/run_1 ./sessions/run_2 --out ./datasets/v1
 python -m data_studio --help
 ```
@@ -123,15 +123,16 @@ bottle/plastic
 
 ## 옵션
 
-`data-studio label --help` 가 전부 보여 준다. 각 옵션은 환경 변수로도 읽는다.
+`data-studio serve --help` 가 전부 보여 준다. 각 옵션은 환경 변수로도 읽는다.
 
 | 옵션 | 환경 변수 | 기본값 | 의미 |
 |---|---|---|---|
-| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | 라벨링할 세션 폴더(UI 에서 그 아래 폴더를 열 수도 있음) |
-| `--classes` | `DATA_STUDIO_CLASSES` | 필수 | 클래스 파일(위) |
+| `--sessions` | `DATA_STUDIO_SESSIONS` | 끔 | 라벨링할 세션 폴더(UI 에서 그 아래 폴더를 열 수도 있음) |
+| `--recordings` | `DATA_STUDIO_RECORDINGS` | 끔 | 자를 녹화 폴더 ([편집기](docs/editor_KO.md)). `--sessions` 와 `--recordings` 중 하나는 있어야 한다 |
+| `--classes` | `DATA_STUDIO_CLASSES` | `--sessions` 와 함께 | 클래스 파일(위) |
 | `--datasets` | `DATA_STUDIO_DATASETS` | `./datasets` | 내보낼 곳: `<datasets>/<name>/{train,val,test}/labels.jsonl` |
-| `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | 주소(`0.0.0.0` 은 네트워크에 연다 — 로그인이 없다) |
-| `--import-from` | `DATA_STUDIO_IMPORT_FROM` | 끔 | 원본 세션이 있는 읽기 전용 폴더. **Import** 가 하나를 `--root` 로 복사 |
+| `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | 주소(`0.0.0.0` 은 네트워크에 연다 — 다른 기기는 PIN 을 넣는다) |
+| `--import-from` | `DATA_STUDIO_IMPORT_FROM` | 끔 | 원본 세션이 있는 읽기 전용 폴더. **Import** 가 하나를 `--sessions` 로 복사 |
 | `--detect-url` | `DATA_STUDIO_DETECT_URL` | 끔 | HTTP 초안 모델의 검출 서버, 예: `http://127.0.0.1:8768` |
 | `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO 가중치: 이름 또는 `.pt` / `.onnx` 경로. 화면에서는 같은 폴더의 파일만 고를 수 있다 |
 | `--prompt` | `DATA_STUDIO_PROMPT` | 클래스 이름에서 | Grounding DINO 프롬프트 |
@@ -183,7 +184,7 @@ bottle/plastic
 `[` `]`, 선 끝 끌기). **Set directions** 는 긴 축에서 기본 방향을 채운다.
 **면.** 카메라와 3D 물체 자세가 있는 라벨(시뮬레이터에서 온 것)은 물체마다 면을 색으로 보여 준다.
 
-**가져오기와 복원.** `--import-from` 이 있으면 **Import** 가 원본 세션을 `--root` 로 복사하고(덮어쓰지 않음) 어디서
+**가져오기와 복원.** `--import-from` 이 있으면 **Import** 가 원본 세션을 `--sessions` 로 복사하고(덮어쓰지 않음) 어디서
 왔는지 기억한다. **Restore original** / **Restore all** 은 원본 라벨을 되돌려 놓는다. 원본은 편집용으로 열지 않으므로
 — 원본을 덮어쓰는 수집기를 다시 돌려도 검토한 라벨은 사라지지 않는다.
 
@@ -206,10 +207,11 @@ data-studio export --session sessions/run_1 sessions/run_2 --out datasets/v1    
 
 ```text
 src/data_studio/
-├── cli.py            data-studio label | edit | export
+├── cli.py            data-studio serve | export
 ├── classes.py        클래스 파일, 초안 모델 단어를 클래스에 맞추기
-├── labeling/         검출 라벨링: 서버(HTTP API), 세션, 라벨 기하, 내보내기
-├── studio/           편집기: 서버, 녹화 읽기, 자른 자리, LeRobot 내보내기
+├── labeling/         검출 라벨링: 화면이 묻는 것(api), 세션, 라벨 기하, 내보내기
+├── studio/           편집기: 화면이 묻는 것(api), 녹화 읽기, 자른 자리, LeRobot 내보내기
+├── server.py         웹 서버: 두 화면이 함께 쓴다. 다른 기기에는 PIN
 ├── page.py           빌드한 화면을 내준다
 └── drafters/         grounding_dino · yolo · http · sam
 artifacts/web/        화면: src 와 assets (TypeScript, 고칠 때만 필요), dist (빌드한 것)

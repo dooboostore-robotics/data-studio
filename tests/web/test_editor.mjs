@@ -18,7 +18,7 @@ const saved = {};
 let answer409 = false, server, origin, folder;
 
 const t = Array.from({ length: 401 }, (_, i) => 100 + i / 10); // 40 s, 10 Hz
-const pictures = t.filter((x) => x < 140);
+const pictures = t.filter((x) => x > 100.3 && x < 140);  // the first one comes a little after the start
 const line = (topic, field, value) => ({ topic, field, t, v: t.map((x) => value(x - 100)) });
 const closed = (s) => (s > 8 && s < 12) || (s > 24 && s < 30);
 const recording = (name) => ({
@@ -47,7 +47,7 @@ before(async () => {
       return json({ revision: 'r1' });
     }
     if (url.pathname === '/schedule') { response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': POLICY }); return response.end('<!doctype html><link rel="icon" href="data:,"><body></body><script type="module" src="schedule.js"></script>'); }
-    const file = join(url.pathname === '/schedule.js' ? folder : BUILT, url.pathname === '/' ? 'index.html' : url.pathname);
+    const file = join(url.pathname === '/schedule.js' ? folder : BUILT, url.pathname === '/' ? 'editor.html' : url.pathname);
     if (!existsSync(file)) { response.writeHead(404); return response.end(); }
     response.writeHead(200, { 'Content-Type': TYPES[extname(file)], 'Content-Security-Policy': POLICY });
     response.end(readFileSync(file));
@@ -137,6 +137,7 @@ test('names and texts from outside are only ever text', async () => {
   const page = await open(`${origin}/?lang=en&name=${encodeURIComponent(NASTY)}`);
   try {
     await sleep(1200);
+    assert.equal(await page.evaluate("document.querySelector('camera-view canvas').width"), 1, 'the first picture is seen before it has arrived');
     await page.evaluate("document.querySelector('[data-do=export]').click()");
     await sleep(400);
     const shown = await page.evaluate("[document.querySelector('figcaption').textContent, document.querySelector('piece-panel input').value, document.querySelector('[data-fact=cut_by]').textContent, document.querySelector('pick-list').shadowRoot.querySelectorAll('.label')[1].textContent + '.mcap', document.querySelector('.to-choose label').textContent].join('\\n')");

@@ -1,4 +1,4 @@
-// <data-studio>: the editor page, for recordings (data-studio edit). Holds what is open and what was cut; the parts only show it and say what the person did.
+// <data-studio>: the editor page, for recordings (/editor). Holds what is open and what was cut; the parts only show it and say what the person did.
 import { elementDefine, event, eventClickDelegateLight, eventWindow, matchedElement, onConnectedAfter, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone, type SwcAppInterface } from '@dooboostore/simple-web-component';
 import { LANG_CHANGED } from '../StudioAppBody.ts';
 import { get, inTheLanguage, link, post, Refused, type Recording, type RecordingRow } from '../utils/api.ts';
@@ -62,7 +62,7 @@ export default (w: Window & typeof globalThis) => {
       return `
         <style>${GlobalStyle}</style>
         <header>
-          <strong>data-<span>studio</span></strong>
+          <a class="home" href="/">data-<span>studio</span></a>
           <span id="said" role="status"></span>
           <language-select></language-select>
           <button type="button" data-do="export" disabled>${inAll('data-studio.common.export')}</button>

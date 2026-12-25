@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stops a running labeler (Ctrl+C does the same in its terminal).
+# Stops a running data-studio (Ctrl+C does the same in its terminal).
 #
 #   ./stop.sh               # the one on port 7860
 #   ./stop.sh --port 7861

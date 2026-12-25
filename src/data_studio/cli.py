@@ -1,11 +1,10 @@
 """``data-studio`` command line.
 
-    data-studio label  --root <sessions> --classes <file> [...]   # web labeler
-    data-studio edit   --root <recordings>                         # web editor: cut recordings into episodes
-    data-studio export --session <dir> [...] --out <dataset>       # labels → train/val/test
+    data-studio serve --sessions <folder> --classes <file> --recordings <folder>   # the pages: labeling, imitation learning
+    data-studio export --session <dir> [...] --out <dataset>                       # labels → train/val/test
     data-studio export --format lerobot --root <recordings> --camera <topic> --lerobot-python <python>
 
-Every ``label`` option can also come from an environment variable (shown in ``--help``).
+Every ``serve`` option can also come from an environment variable (shown in ``--help``).
 """
 from __future__ import annotations
 
@@ -22,19 +21,16 @@ def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default)
 
 
-def label_parser(sub) -> argparse.ArgumentParser:
-    p = sub.add_parser("label", help="run the web labeler", description="Run the web labeler.")
+def serve_parser(sub) -> None:
+    p = sub.add_parser("serve", help="run the web server", description="One web server for both pages. Labeling needs --sessions and --classes, imitation learning needs --recordings.")
     p.add_argument("--host", default=_env("DATA_STUDIO_HOST", "127.0.0.1"),
-                   help="bind address (DATA_STUDIO_HOST, default 127.0.0.1; 0.0.0.0 opens it to the network)")
+                   help="bind address (DATA_STUDIO_HOST, default 127.0.0.1; 0.0.0.0 opens it to the network, with a 6-digit PIN that travels unencrypted)")
     p.add_argument("--port", type=int, default=int(_env("DATA_STUDIO_PORT", "7860")), help="port (DATA_STUDIO_PORT, default 7860)")
-    p.add_argument("--root", default=_env("DATA_STUDIO_ROOT", "sessions"),
-                   help="folder of sessions to label (DATA_STUDIO_ROOT, default ./sessions)")
+    p.add_argument("--sessions", default=_env("DATA_STUDIO_SESSIONS"), help="labeling: folder of sessions (DATA_STUDIO_SESSIONS)")
     p.add_argument("--classes", default=_env("DATA_STUDIO_CLASSES"),
-                   help="class file: JSON list, JSON {classes, aliases} or one name per line (DATA_STUDIO_CLASSES, required)")
-    p.add_argument("--datasets", default=_env("DATA_STUDIO_DATASETS", "datasets"),
-                   help="where exported datasets go (DATA_STUDIO_DATASETS, default ./datasets)")
+                   help="class file: JSON list, JSON {classes, aliases} or one name per line (DATA_STUDIO_CLASSES)")
     p.add_argument("--import-from", default=_env("DATA_STUDIO_IMPORT_FROM"),
-                   help="read-only folder of original sessions; 'Import' copies one into --root (DATA_STUDIO_IMPORT_FROM)")
+                   help="read-only folder of original sessions; 'Import' copies one into --sessions (DATA_STUDIO_IMPORT_FROM)")
     p.add_argument("--detect-url", default=_env("DATA_STUDIO_DETECT_URL"),
                    help="HTTP detection server for the 'http' drafter, e.g. http://127.0.0.1:8768 (DATA_STUDIO_DETECT_URL)")
     p.add_argument("--yolo-model", default=_env("DATA_STUDIO_YOLO_MODEL", "yolo11n.pt"),
@@ -57,17 +53,36 @@ def label_parser(sub) -> argparse.ArgumentParser:
     p.add_argument("--sam-checkpoint", default=_env("SAM_CHECKPOINT", "models/sam/sam_vit_b_01ec64.pth"),
                    help="SAM1 checkpoint (SAM_CHECKPOINT, default models/sam/sam_vit_b_01ec64.pth)")
     p.add_argument("--sam-model-type", default=_env("SAM_MODEL_TYPE", "vit_b"), help="SAM1 model type (SAM_MODEL_TYPE)")
-    return p
+    p.add_argument("--recordings", default=_env("DATA_STUDIO_RECORDINGS"),
+                   help="imitation learning: folder with recordings (*.mcap, also in folders below), never written (DATA_STUDIO_RECORDINGS)")
+    p.add_argument("--scratch", default=_env("DATA_STUDIO_SCRATCH", str(Path(tempfile.gettempdir()) / f"data-studio-{os.getuid()}")),
+                   help="throw-away pictures of recordings, 2 GB at most (DATA_STUDIO_SCRATCH, default: the temporary folder)")
+    bag_arguments(p)
 
 
-def run_label(args) -> None:
+def run_serve(args) -> None:
+    from data_studio.server import serve
+
+    if not args.sessions and not args.recordings:
+        sys.exit("data-studio: --sessions <folder> (labeling) or --recordings <folder> (imitation learning) is required")
+    serve(args.host, args.port, labeler(args) if args.sessions else None, editor(args) if args.recordings else None)
+
+
+def folder(text: str, option: str) -> Path:
+    path = Path(text).expanduser().resolve()
+    if not path.is_dir():
+        sys.exit(f"data-studio: no such folder: {path} ({option})")
+    return path
+
+
+def labeler(args):
     from data_studio.classes import default_prompt, load_classes
     from data_studio.drafters.sam import SamRefiner
     from data_studio.labeling.labels import StaticBox
-    from data_studio.labeling.server import Config, Drafters, serve
+    from data_studio.labeling.api import Config, Drafters, Labeler
 
     if not args.classes:
-        sys.exit("data-studio: --classes <file> is required (JSON list, JSON {classes, aliases} or one name per line)")
+        sys.exit("data-studio: --classes <file> is required with --sessions (JSON list, JSON {classes, aliases} or one name per line)")
     try:
         classes, aliases = load_classes(args.classes)
         specs = args.static_box if args.static_box is not None else [s for s in _env("DATA_STUDIO_STATIC_BOXES").split(";") if s.strip()]
@@ -79,45 +94,28 @@ def run_label(args) -> None:
         sys.exit(f"data-studio: static box labels are not classes: {', '.join(unknown)}")
     here = Path.cwd()
     absolute = lambda text: (here / Path(text).expanduser()).resolve()  # noqa: E731
-    root = absolute(args.root)
-    if not root.is_dir():
-        sys.exit(f"data-studio: no such folder: {root} (--root)")
-    config = Config(root=root, classes=classes, aliases=aliases, datasets=absolute(args.datasets),
+    config = Config(root=folder(args.sessions, "--sessions"), classes=classes, aliases=aliases, datasets=absolute(args.datasets),
                     import_from=absolute(args.import_from) if args.import_from else None,
                     prompt=args.prompt or default_prompt(classes), include=args.include, exclude=args.exclude,
                     static_boxes=statics, train_command=args.train_command)
     sam = SamRefiner(str(absolute(args.sam2_checkpoint)), args.sam2_config, str(absolute(args.sam_checkpoint)), args.sam_model_type)
-    serve(args.host, args.port, config, Drafters(args.yolo_model, args.detect_url, sam))
-
-
-def edit_parser(sub) -> argparse.ArgumentParser:
-    p = sub.add_parser("edit", help="run the web editor for recordings", description="Cut recordings (srf bags) into episodes. The recordings are never written.")
-    p.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1; 0.0.0.0 opens it to the network, with a 6-digit PIN that travels unencrypted)")
-    p.add_argument("--port", type=int, default=7861, help="port (default 7861)")
-    p.add_argument("--root", required=True, help="folder with recordings (*.mcap, also in folders below)")
-    p.add_argument("--scratch", default=str(Path(tempfile.gettempdir()) / f"data-studio-{os.getuid()}"),
-                   help="throw-away pictures, 2 GB at most (default: the temporary folder)")
-    bag_arguments(p)
-    return p
+    return Labeler(config, Drafters(args.yolo_model, args.detect_url, sam))
 
 
 def bag_arguments(p) -> None:
-    p.add_argument("--srf", default="srf", help="the srf program (default: srf on the PATH)")
-    p.add_argument("--datasets", default="datasets", help="where exported datasets go (default ./datasets)")
-    p.add_argument("--lerobot-python", default="", help="Python that has lerobot installed, for exports")
+    p.add_argument("--srf", default=_env("DATA_STUDIO_SRF", "srf"), help="the srf program (DATA_STUDIO_SRF, default: srf on the PATH)")
+    p.add_argument("--datasets", default=_env("DATA_STUDIO_DATASETS", "datasets"), help="where exported datasets go (DATA_STUDIO_DATASETS, default ./datasets)")
+    p.add_argument("--lerobot-python", default=_env("DATA_STUDIO_LEROBOT_PYTHON"), help="Python that has lerobot installed, for exports (DATA_STUDIO_LEROBOT_PYTHON)")
 
 
-def run_edit(args) -> None:
+def editor(args):
+    from data_studio.studio.api import Editor
     from data_studio.studio.bag import Srf
     from data_studio.studio.export import Exporter
     from data_studio.studio.pictures import Pictures
-    from data_studio.studio.server import Config, serve
 
-    root = Path(args.root).expanduser().resolve()
-    if not root.is_dir():
-        sys.exit(f"data-studio: no such folder: {root} (--root)")
     exporter = Exporter(Path(args.datasets).expanduser().resolve(), args.srf, args.lerobot_python)
-    serve(args.host, args.port, Config(root, Pictures(Path(args.scratch).expanduser().resolve(), Srf(args.srf)), exporter))
+    return Editor(folder(args.recordings, "--recordings"), Pictures(Path(args.scratch).expanduser().resolve(), Srf(args.srf)), exporter)
 
 
 def export_lerobot(argv) -> None:
@@ -151,8 +149,7 @@ def main(argv=None) -> None:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"data-studio {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
-    label_parser(sub)
-    edit_parser(sub)
+    serve_parser(sub)
     sub.add_parser("export", help="export session labels as train/val/test", add_help=False)
     args, rest = parser.parse_known_args(argv)
     if args.command == "export":
@@ -166,7 +163,7 @@ def main(argv=None) -> None:
             export_main(rest)
     else:
         parser.parse_args(argv)
-        (run_edit if args.command == "edit" else run_label)(args)
+        run_serve(args)
 
 
 if __name__ == "__main__":

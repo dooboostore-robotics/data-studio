@@ -31,7 +31,7 @@ PYTHONPATH=src python3 -m data_studio export \
 
 ## Recordings into episodes
 
-`data-studio edit` opens srf recordings (`*.mcap`) like a video editor: cut them into episodes, mark success and failure, undo, and export a LeRobot dataset for imitation learning. The recording itself is never written. The page also fits a phone screen. How: [the editor](docs/editor.md).
+`data-studio serve --recordings` opens srf recordings (`*.mcap`) like a video editor: cut them into episodes, mark success and failure, undo, and export a LeRobot dataset for imitation learning. The recording itself is never written. The page also fits a phone screen. How: [the editor](docs/editor.md).
 
 ![The editor: camera pictures, joint values, and a time line with one piece](docs/images/editor.png)
 
@@ -67,7 +67,7 @@ Parts, threads, the HTTP API and the states of an image: [architecture](docs/arc
 ## Quick start
 
 ```bash
-git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-studio && ./run.sh --root examples --classes examples/classes.json
+git clone https://github.com/dooboostore-robotics/data-studio.git && cd data-studio && ./run.sh --sessions examples --classes examples/classes.json
 # → http://127.0.0.1:7860/
 ```
 
@@ -88,7 +88,7 @@ right away. Stop it with Ctrl+C or `./stop.sh` (`--port N`).
 
 ```bash
 pip install "data-studio[yolo,groundingdino] @ git+https://github.com/dooboostore-robotics/data-studio.git"
-data-studio label --root ./sessions --classes ./classes.json
+data-studio serve --sessions ./sessions --classes ./classes.json --recordings ./recordings
 data-studio export --session ./sessions/run_1 ./sessions/run_2 --out ./datasets/v1
 python -m data_studio --help
 ```
@@ -123,15 +123,16 @@ Anything else is dropped rather than guessed. See [`examples/classes.json`](exam
 
 ## Options
 
-`data-studio label --help` lists them all; each also reads an environment variable.
+`data-studio serve --help` lists them all; each also reads an environment variable.
 
 | Option | Environment | Default | Meaning |
 |---|---|---|---|
-| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | Folder of sessions to label (the UI can also open a folder below it) |
-| `--classes` | `DATA_STUDIO_CLASSES` | required | Class file (above) |
+| `--sessions` | `DATA_STUDIO_SESSIONS` | off | Folder of sessions to label (the UI can also open a folder below it) |
+| `--recordings` | `DATA_STUDIO_RECORDINGS` | off | Folder with recordings to cut ([the editor](docs/editor.md)). At least one of `--sessions` and `--recordings` |
+| `--classes` | `DATA_STUDIO_CLASSES` | with `--sessions` | Class file (above) |
 | `--datasets` | `DATA_STUDIO_DATASETS` | `./datasets` | Where exports go: `<datasets>/<name>/{train,val,test}/labels.jsonl` |
-| `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | Address (`0.0.0.0` opens it to the network — there is no login) |
-| `--import-from` | `DATA_STUDIO_IMPORT_FROM` | off | Read-only folder of original sessions; **Import** copies one into `--root` |
+| `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | Address (`0.0.0.0` opens it to the network — other devices type a PIN) |
+| `--import-from` | `DATA_STUDIO_IMPORT_FROM` | off | Read-only folder of original sessions; **Import** copies one into `--sessions` |
 | `--detect-url` | `DATA_STUDIO_DETECT_URL` | off | Detection server for the HTTP drafter, e.g. `http://127.0.0.1:8768` |
 | `--yolo-model` | `DATA_STUDIO_YOLO_MODEL` | `yolo11n.pt` | YOLO weights: name or `.pt` / `.onnx` path. The page may choose only files in the same folder |
 | `--prompt` | `DATA_STUDIO_PROMPT` | from the class names | Grounding DINO prompt |
@@ -183,7 +184,7 @@ middle button / Space+drag pan · `f` original size · `Esc` deselect · right-c
 `[` `]`, drag the line end). **Set directions** fills the default facing from the long axis.
 **Faces.** Labels with a camera and 3D object poses (from a simulator) show each object's faces in color.
 
-**Import and restore.** With `--import-from`, **Import** copies an original session into `--root` (never overwriting)
+**Import and restore.** With `--import-from`, **Import** copies an original session into `--sessions` (never overwriting)
 and remembers where it came from; **Restore original** / **Restore all** put the original labels back. Originals are
 never opened for editing — re-running a collector that overwrites them cannot destroy reviewed labels.
 
@@ -206,10 +207,11 @@ data-studio export --session sessions/run_1 sessions/run_2 --out datasets/v1    
 
 ```text
 src/data_studio/
-├── cli.py            data-studio label | edit | export
+├── cli.py            data-studio serve | export
 ├── classes.py        class files, matching drafter words to classes
-├── labeling/         detection labeling: server (HTTP API), sessions, label geometry, export
-├── studio/           the editor: server, reading recordings, cuts, LeRobot export
+├── labeling/         detection labeling: what the page asks (api), sessions, label geometry, export
+├── studio/           the editor: what the page asks (api), reading recordings, cuts, LeRobot export
+├── server.py         the web server of both pages, the PIN for other devices
 ├── page.py           hands out the built pages
 └── drafters/         grounding_dino · yolo · http · sam
 artifacts/web/        the pages: src and assets (TypeScript, only needed to change them), dist (built)

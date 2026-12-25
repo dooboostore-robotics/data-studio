@@ -10,7 +10,8 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 syst
 data-studio { display: grid; grid-template: 48px 1fr auto / minmax(0, 1fr); height: 100dvh; }
 data-studio.closed .stage, data-studio.closed aside, data-studio.closed > footer { visibility: hidden; }
 header { display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--line); background: #0a0d12; }
-header strong span { color: var(--accent); }
+.home { color: inherit; font-weight: 700; text-decoration: none; }
+.home span { color: var(--accent); }
 #said { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 #said.trouble { color: var(--bad); }
 .muted { color: var(--muted); }

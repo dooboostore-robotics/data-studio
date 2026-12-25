@@ -8,7 +8,7 @@ type Block = Record<string, number[]>;
 
 export interface CameraView extends HTMLElement {
   open(name: string, recording: Recording): void;
-  /** Draws the last picture before t. False = it is still on its way: ask again, and do not move on meanwhile. */
+  /** Draws the last picture before t, at the start of the recording the first one. False = it is still on its way: ask again, and do not move on meanwhile. */
   show(t: number, playing: boolean): boolean;
   /** the time of the picture before (-1) or after (+1) t, of the first camera */
   next(t: number, direction: number): Promise<number | null>;
@@ -74,12 +74,14 @@ export default (w: Window & typeof globalThis) => {
       const { recording } = this;
       if (!recording) return true;
       const number = this.at(t), now = this.block(number), before = this.block(number - 1);
-      void this.block(number + 1);
+      const after = this.block(number + 1), starts = number === this.at(recording.start);
       if (now instanceof Promise || before instanceof Promise) return false;
       let complete = true;
       recording.cameras.forEach((topic, camera) => {
         const times = now[topic] ?? [], index = lastAt(times, t), last = (before[topic]?.length ?? 0) - 1;
-        const image = index >= 0 ? this.picture(number, camera, index) : last >= 0 ? this.picture(number - 1, camera, last) : undefined;
+        const [block, at] = index >= 0 ? [number, index] : last >= 0 ? [number - 1, last] : !starts ? [] : times.length ? [number, 0] : [number + 1, 0];
+        if (block === number + 1 && after instanceof Promise) { complete = false; return; }
+        const image = block === undefined || (block > number && !(after as Block)[topic]?.length) ? undefined : this.picture(block, camera, at!);
         if (playing) for (let i = index + 1; i < Math.min(times.length, index + 16); i++) this.picture(number, camera, i);
         if (!image || image === this.shown[camera]) return;
         if (!image.complete) { complete = false; return; }

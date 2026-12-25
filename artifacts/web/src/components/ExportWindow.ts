@@ -52,7 +52,7 @@ export default (w: Window & typeof globalThis) => {
       this.choose(cameras);
       this.said.textContent = '';
       this.dialog.showModal();
-      const state = await get<ExportState>('/api/export');
+      const state = await get<ExportState>('/api/episodes/export');
       (this.form.elements.namedItem('name') as HTMLInputElement).value = state.next;
       this.follow(state.running ? state : { ...state, done: false, error: undefined });
     }
@@ -70,7 +70,7 @@ export default (w: Window & typeof globalThis) => {
       else if (state.done) this.said.textContent = tr('data-studio.common.done', `${state.out} (${state.line})`);
     }
 
-    private later() { setTimeout(async () => this.follow(await get<ExportState>('/api/export')), 700); }
+    private later() { setTimeout(async () => this.follow(await get<ExportState>('/api/episodes/export')), 700); }
 
     @eventSubmitDelegateLight('form', { preventDefault: true })
     async onSubmit() {
@@ -78,7 +78,7 @@ export default (w: Window & typeof globalThis) => {
       const recordings = data.get('which') === 'this' ? [this.name] : this.rows.filter((row) => row.episodes).map((row) => row.name);
       this.go.disabled = true;
       try {
-        const plan = await post<{ episodes: Record<string, number> }>('/api/export', {
+        const plan = await post<{ episodes: Record<string, number> }>('/api/episodes/export', {
           recordings, name: data.get('name'), cameras: data.getAll('camera'), width, height, fps: Number(data.get('fps')), task: data.get('task'),
           failures: data.has('failures'), unseen: data.has('unseen'),
         });

@@ -17,8 +17,9 @@ from urllib.request import Request, urlopen
 from PIL import Image
 
 from data_studio.drafters.http import HttpDrafter
+from data_studio.labeling.api import Config, Drafters, Labeler
 from data_studio.labeling.labels import StaticBox
-from data_studio.labeling.server import Config, Drafters, LabelerServer
+from data_studio.server import StudioServer
 
 CLASSES = ["can/cola", "bottle", "obstacle/gripper"]
 
@@ -119,7 +120,7 @@ class LabelerServerTest(WithDetectServer):
         config = Config(root=self.root, classes=CLASSES, datasets=self.tmp / "datasets",
                         static_boxes=[StaticBox.parse("obstacle/gripper:0.5,0.5,1,1@/rs_color/")],
                         train_command="train --data {data}")
-        self.server = LabelerServer(("127.0.0.1", 0), config, Drafters(detect_url=self.detect_url))
+        self.server = StudioServer(("127.0.0.1", 0), Labeler(config, Drafters(detect_url=self.detect_url)))
         self.url = start(self.server)
 
     def tearDown(self):
@@ -130,7 +131,7 @@ class LabelerServerTest(WithDetectServer):
         health = call(f"{self.url}/api/health")
         self.assertEqual(health["backends"]["http"]["models"], ["v1", "v2"])
         self.assertEqual(health["static_boxes"][0]["label"], "obstacle/gripper")
-        with urlopen(f"{self.url}/", timeout=10) as response:
+        with urlopen(f"{self.url}/labeler", timeout=10) as response:
             self.assertIn(b"data-studio", response.read())
         sessions = call(f"{self.url}/api/sessions")["sessions"]
         self.assertEqual([(s["name"], s["images"]) for s in sessions], [("s1", 1)])
@@ -180,7 +181,7 @@ class LabelerServerTest(WithDetectServer):
         for file in (models / "a.pt", models / "b.pt", self.tmp / "evil.pt", self.root / "evil.pt"):
             file.touch()
         (models / "link.pt").symlink_to(self.tmp / "evil.pt")
-        self.server.drafters.yolo.default_model = str(models / "a.pt")
+        self.server.parts["labeler"].drafters.yolo.default_model = str(models / "a.pt")
 
         class Model:
             def __init__(self, path):
@@ -195,7 +196,7 @@ class LabelerServerTest(WithDetectServer):
 
         with mock.patch.dict(sys.modules, {"ultralytics": types.SimpleNamespace(YOLO=Model)}):
             for name in (self.tmp / "evil.pt", "../evil.pt", self.root / "evil.pt", "link.pt", "missing.pt", "https://example.com/x.pt"):
-                self.assertEqual(status(str(name)), 500, name)
+                self.assertEqual(status(str(name)), 400, name)
             self.assertEqual(opened, [])
             self.assertEqual([status(""), status("b.pt")], [200, 200])
         self.assertEqual(opened, [str(models / "a.pt"), str(models / "b.pt")])

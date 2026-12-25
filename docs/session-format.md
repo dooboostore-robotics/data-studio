@@ -33,7 +33,7 @@ What data-studio needs is only the images:
 - Within a folder, images are sorted by number when the file name is a number (`2.jpg` before `10.jpg`), else by name.
 - An image is identified by its **key**: its path relative to the session, with `/` (e.g. `01_forward/rs_color/0001.jpg`).
 - A folder counts as a session when it has `session.json`, `frames.jsonl` or images (directly, or one or two levels
-  down). `--root` lists the top-most session folders up to three levels below it.
+  down). `--sessions` lists the top-most session folders up to three levels below it.
 
 **Steps matter for export.** Images within one step are nearly identical (the robot barely moved), so the export
 splits by step, not by image: steps are counted in name order, `index % 10 == 8` → val, `== 9` → test, the rest

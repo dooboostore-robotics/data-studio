@@ -6,12 +6,13 @@ import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 
+from data_studio.server import StudioServer
 from data_studio.studio import project
+from data_studio.studio.api import Editor
 from data_studio.studio.bag import Srf
 from data_studio.studio.export import Exporter, Track, align, options
 from data_studio.studio.login import PinLogin, own_page, this_pc
 from data_studio.studio.pictures import Pictures
-from data_studio.studio.server import Config, StudioServer
 
 
 class FakeSrf:
@@ -138,8 +139,8 @@ class LoginTest(unittest.TestCase):
 class ServerTest(Folder):
     def setUp(self):
         super().setUp()
-        config = Config(self.root, Pictures(self.root.parent / "scratch", FakeSrf(), keep_free=0), Exporter(self.root.parent / "datasets", "srf", ""))
-        self.server = StudioServer(("127.0.0.1", 0), config)
+        self.editor = Editor(self.root, Pictures(self.root.parent / "scratch", FakeSrf(), keep_free=0), Exporter(self.root.parent / "datasets", "srf", ""))
+        self.server = StudioServer(("127.0.0.1", 0), editor=self.editor)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -162,21 +163,26 @@ class ServerTest(Folder):
         self.assertEqual(self.ask("POST", "/api/episodes", body)[0].status, 409)
         self.assertEqual(self.ask("GET", "/api/recording?name=../a.mcap")[0].status, 400)
         self.assertEqual(self.ask("GET", "/api/block?name=a.mcap&block=0")[0].status, 200)
-        asked = len(self.server.config.pictures.srf.asked)
+        asked = len(self.editor.pictures.srf.asked)
         for number in (-1, 1, 10**9):  # the recording is 1.9 s long
             self.assertEqual(self.ask("GET", f"/api/block?name=a.mcap&block={number}")[0].status, 400, number)
-        self.assertEqual(len(self.server.config.pictures.srf.asked), asked, "srf is not even asked")
-        page = self.ask("GET", "/")[0]
+        self.assertEqual(len(self.editor.pictures.srf.asked), asked, "srf is not even asked")
+        self.assertEqual(json.loads(self.ask("GET", "/api/pages")[1]), {"pages": ["editor"]})
+        self.assertEqual(self.ask("GET", "/api/sessions")[0].status, 404, "no folder of sessions was given")
+        self.assertIn(b"data-home", self.ask("GET", "/")[1])
+        self.assertEqual(self.ask("GET", "/../pyproject.toml")[0].status, 404)
+        page = self.ask("GET", "/editor")[0]
         self.assertNotIn("unsafe-eval", page.headers["Content-Security-Policy"])
         self.assertIn("script-src 'self';", page.headers["Content-Security-Policy"])
 
     def test_somebody_else_needs_the_pin_for_every_address(self):
         away = {"X_Forwarded_For": "192.168.0.9"}
-        for method, path in (("GET", "/studio.js"), ("GET", "/api/recordings"), ("GET", "/api/recording?name=a.mcap"), ("GET", "/api/small?name=a.mcap&camera=0&index=0"),
-                             ("GET", "/api/block?name=a.mcap&block=0"), ("GET", "/api/export"), ("POST", "/api/episodes"), ("POST", "/api/export")):
+        for method, path in (("GET", "/app.js"), ("GET", "/api/recordings"), ("GET", "/api/recording?name=a.mcap"), ("GET", "/api/small?name=a.mcap&camera=0&index=0"),
+                             ("GET", "/api/block?name=a.mcap&block=0"), ("GET", "/api/episodes/export"), ("POST", "/api/episodes"), ("POST", "/api/episodes/export")):
             self.assertEqual(self.ask(method, path, {} if method == "POST" else None, **away)[0].status, 401, path)
-        page, text = self.ask("GET", "/", **away)
-        self.assertIn(b'id="pin"', text)
+        for path in ("/", "/labeler", "/editor"):
+            page, text = self.ask("GET", path, **away)
+            self.assertIn(b'id="pin"', text, path)
         self.assertRegex(page.headers["Content-Security-Policy"], "script-src 'self' 'sha256-")
         self.assertNotIn(self.server.login.pin.encode(), text)
         answer = self.ask("POST", "/login", X_Srf_Pin=self.server.login.pin, **away)[0]

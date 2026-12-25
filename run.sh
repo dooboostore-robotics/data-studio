@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# One-touch start: creates .venv on the first run, installs data-studio, starts the labeler.
+# One-touch start: creates .venv on the first run, installs data-studio, starts the web server.
 #
-#   ./run.sh --root <sessions> --classes <file> [data-studio label options]
+#   ./run.sh --sessions <folder> --classes <file> --recordings <folder> [data-studio serve options]
 #   ./run.sh export --session <dir> --out <dataset>        # any other data-studio command
 #
 # Environment:
@@ -70,6 +70,6 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$want" ]; then
 fi
 
 case "${1:-}" in
-  label|edit|export|--help|-h|--version) exec "$venv/bin/data-studio" "$@" ;;
-  *) exec "$venv/bin/data-studio" label "$@" ;;
+  serve|export|--help|-h|--version) exec "$venv/bin/data-studio" "$@" ;;
+  *) exec "$venv/bin/data-studio" serve "$@" ;;
 esac

@@ -1,4 +1,4 @@
-// <data-labeler>: the labeler page, for pictures (data-studio label). Holds the session, the open picture and what is saved; the parts only show it and say what the person did
+// <data-labeler>: the labeler page, for pictures (/labeler). Holds the session, the open picture and what is saved; the parts only show it and say what the person did
 import { elementDefine, event, eventChangeDelegateLight, eventClickDelegateLight, eventKeydownDelegateLight, eventWindow, matchedElement, onConnectedAfter, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
 import { LANG_CHANGED } from '../StudioAppBody.ts';
 import type { BoxList } from '../components/BoxList.ts';
@@ -72,7 +72,7 @@ export default (w: Window & typeof globalThis) => {
       return `
         <style>${GlobalStyle}</style>
         <header>
-          <div class="brand">data-studio <b>labeler</b> <span class="pill" id="modelPill">${t('data-studio.labeler_page.checking_models')}</span></div>
+          <div class="brand"><a class="home" href="/">data-studio <b>labeler</b></a> <span class="pill" id="modelPill">${t('data-studio.labeler_page.checking_models')}</span></div>
           <label class="meta">${t('data-studio.labeler_page.root')} <input id="root" type="text"></label>
           ${button('refreshRoot', 'refresh', t('data-studio.labeler_page.refresh'))}
           ${button('importBtn', 'import', t('data-studio.common.import'), 'hidden')}
@@ -232,6 +232,7 @@ export default (w: Window & typeof globalThis) => {
       this.classChoice.replaceChildren(...this.classes.map((name, i) => new w.Option(i < 10 ? `${(i + 1) % 10}  ${name}` : name, name)));
       this.list.choices(session.phases ?? [], session.cameras ?? []);
       this.filter();
+      this.say(tText('data-studio.labeler_page.ready'));
       if (!this.frames.length) return this.canvas.empty(tText('data-studio.labeler_page.no_images_for_this_camera'));
       await this.openFrame(this.frames[Math.max(0, this.frames.findIndex(({ key }) => this.statusOf(key) !== 'done'))]);
     }

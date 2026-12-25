@@ -9,20 +9,20 @@
 ## 시작
 
 ```bash
-data-studio edit --root ./recordings --srf ./srf --lerobot-python ./lerobot-venv/bin/python
-# → http://127.0.0.1:7861/
+data-studio serve --recordings ./recordings --srf ./srf --lerobot-python ./lerobot-venv/bin/python
+# → http://127.0.0.1:7860/editor
 ```
 
-`run.sh` 로는 `DATA_STUDIO_EXTRAS= ./run.sh edit …` 로 켜면 라벨러의 초안 모델 (과 torch) 을 설치하지 않는다.
+`run.sh` 로는 `DATA_STUDIO_EXTRAS= ./run.sh --recordings …` 로 켜면 라벨러의 초안 모델 (과 torch) 을 설치하지 않는다.
 
 | 옵션 | 기본값 | 의미 |
 |---|---|---|
-| `--root` | 필수 | 녹화 폴더. 아래 폴더까지 찾는다 |
+| `--recordings` | 필수 | 녹화 폴더. 아래 폴더까지 찾는다 |
 | `--srf` | `srf` | `srf` 프로그램. `srf bag export --format frames` 가 있어야 한다 |
 | `--lerobot-python` | 끔 | LeRobot 0.7 이 깔린 파이썬. 없으면 내보내기만 안 된다 |
 | `--datasets` | `./datasets` | 내보낸 것이 놓일 곳 |
 | `--scratch` | 임시 폴더 | 화면에 보이려고 푼 사진: 많아야 2 GB, 오래된 것부터 지우고, 디스크는 20 GB 를 남긴다 |
-| `--host` · `--port` | `127.0.0.1` · `7861` | 주소 |
+| `--host` · `--port` | `127.0.0.1` · `7860` | 주소 |
 
 `--host 0.0.0.0` 이면 같은 네트워크에서 열 수 있다. 다른 기기는 PIN 6 자리를 넣는다. PIN 은 data-studio 를 켠 터미널에 나오고 켤 때마다 바뀐다. 암호화 없는 HTTP 로 오가므로 믿는 네트워크에서만 쓴다. data-studio 를 켠 PC 는 PIN 이 필요 없다.
 

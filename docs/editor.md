@@ -9,20 +9,20 @@ English · [한국어](editor_KO.md)
 ## Start
 
 ```bash
-data-studio edit --root ./recordings --srf ./srf --lerobot-python ./lerobot-venv/bin/python
-# → http://127.0.0.1:7861/
+data-studio serve --recordings ./recordings --srf ./srf --lerobot-python ./lerobot-venv/bin/python
+# → http://127.0.0.1:7860/editor
 ```
 
-With `run.sh`, `DATA_STUDIO_EXTRAS= ./run.sh edit …` leaves out the drawing models (and torch) of the labeler.
+With `run.sh`, `DATA_STUDIO_EXTRAS= ./run.sh --recordings …` leaves out the drawing models (and torch) of the labeler.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--root` | required | Folder with recordings, also in folders below |
+| `--recordings` | required | Folder with recordings, also in folders below |
 | `--srf` | `srf` | The `srf` program. It needs `srf bag export --format frames` |
 | `--lerobot-python` | off | A Python that has LeRobot 0.7 installed. Without it everything but the export works |
 | `--datasets` | `./datasets` | Where exports go |
 | `--scratch` | temporary folder | Pictures unpacked for the screen: 2 GB at most, the oldest go first, and 20 GB of the disk stay free |
-| `--host` · `--port` | `127.0.0.1` · `7861` | Address |
+| `--host` · `--port` | `127.0.0.1` · `7860` | Address |
 
 `--host 0.0.0.0` opens the page to your network. Other devices then type a 6-digit PIN, shown on the terminal that started data-studio and new at every start. It travels over plain HTTP: use it in a network you trust. The PC that runs data-studio needs no PIN.
 
