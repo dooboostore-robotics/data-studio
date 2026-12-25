@@ -8,3 +8,4 @@ dist/
 /models/
 *.pt
 *.pth
+/web/node_modules/

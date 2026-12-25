@@ -30,7 +30,12 @@ the model libraries).
   `detect(...) -> (objects, device)` and `health()`.
 - `src/data_studio/web/labeler.html` — the whole UI, plain HTML + JavaScript, no build step.
 
-New kinds of data (e.g. imitation-learning episodes) get their own subpackage next to `labeling/`.
+- `src/data_studio/studio/` — the editor for recordings: HTTP API (`server.py`), PIN (`login.py`), reading srf bags
+  (`bag.py`, `pictures.py`), cuts (`project.py`), LeRobot export (`export.py`, `to_lerobot.py`).
+- `web/` — the page of the editor, TypeScript. After a change run `web/build.sh` and commit `src/data_studio/web/studio/` with it.
+  See [the editor](docs/editor.md#the-page).
+
+New kinds of data get their own subpackage next to `labeling/`.
 
 ## Coding style
 

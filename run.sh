@@ -70,6 +70,6 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$want" ]; then
 fi
 
 case "${1:-}" in
-  label|export|--help|-h|--version) exec "$venv/bin/data-studio" "$@" ;;
+  label|edit|export|--help|-h|--version) exec "$venv/bin/data-studio" "$@" ;;
   *) exec "$venv/bin/data-studio" label "$@" ;;
 esac

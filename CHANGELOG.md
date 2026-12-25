@@ -13,6 +13,9 @@ history, and became a stand-alone tool.
 
 ### Added
 
+- `data-studio edit`: cut recordings (srf bags) into episodes in the browser, mark success and failure, undo; cuts are kept
+  next to the recording, which is never written. PIN for other devices, content security policy. [docs/editor.md](docs/editor.md)
+- `data-studio export --format lerobot`: the marked episodes as a LeRobot v3.0 dataset with commands as actions.
 - `data-studio` package (`pip install`, `data-studio label | export`, `python -m data_studio`) and a one-touch `run.sh`
   that creates `.venv` (uv or venv), installs torch for the machine (CUDA / CPU / macOS) and starts the labeler; `stop.sh`.
 - `--classes <file>`: JSON list, JSON `{classes, aliases}` or one class per line. Drafter words are matched to classes

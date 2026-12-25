@@ -29,9 +29,13 @@ PYTHONPATH=src python3 -m data_studio export \
 
 `--all`은 초안까지 넣는다. 그림의 화면은 [빠른 시작](#빠른-시작)대로 연다.
 
+## 녹화를 에피소드로
+
+`data-studio edit` 는 srf 녹화 (`*.mcap`) 를 영상 편집기처럼 연다. 에피소드로 자르고, 성공과 실패를 표시하고, 되돌리고, 모방 학습용 LeRobot 데이터셋으로 내보낸다. 녹화 원본은 절대 고치지 않는다. 휴대폰 화면 크기에도 맞는다. 쓰는 법: [편집기](docs/editor_KO.md).
+
 ## 무엇이 들어 있나
 
-로봇 학습 데이터를 만들고 다듬는다 — 지금은 모델 초안이 붙는 검출 라벨, 다음은 모방 학습 에피소드와 지도 학습 데이터셋.
+로봇 학습 데이터를 만들고 다듬는다 — 모델 초안이 붙는 검출 라벨과, 녹화에서 자른 모방 학습 에피소드.
 
 모델이 상자 초안을 그리고, 사람이 고쳐서 이미지에 검토 표시를 하면, 검토한 이미지만 train / val / test 데이터셋으로
 내보낸다. 작은 로컬 웹 앱으로 돌아간다(파이썬 표준 라이브러리 서버, HTML 페이지 하나).
@@ -200,19 +204,21 @@ data-studio export --session sessions/run_1 sessions/run_2 --out datasets/v1    
 
 ```text
 src/data_studio/
-├── cli.py            data-studio label | export
+├── cli.py            data-studio label | edit | export
 ├── classes.py        클래스 파일, 초안 모델 단어를 클래스에 맞추기
 ├── labeling/         검출 라벨링: 서버(HTTP API), 세션, 라벨 기하, 내보내기
+├── studio/           편집기: 서버, 녹화 읽기, 자른 자리, LeRobot 내보내기
 ├── drafters/         grounding_dino · yolo · http · sam
-└── web/labeler.html  UI
-docs/                 구조, 세션 형식, HTTP 초안 모델 프로토콜
+└── web/              labeler.html, studio/ (빌드한 편집기 화면)
+web/                  편집기 화면의 소스 (TypeScript, 고칠 때만 필요)
+docs/                 구조, 편집기, 세션 형식, HTTP 초안 모델 프로토콜
 examples/             classes.json, 최소 세션
 tests/                unittest, 추가 의존성 없음
 ```
 
 ## 로드맵
 
-- 모방 학습 에피소드: 시연을 검토 · 자르기 · 주석하고 LeRobot 형식으로 내보내기(예: SmolVLA 용).
+- 녹화에서 바로 검출 라벨 달기, 편집기의 깊이 사진과 3D 화면.
 - 같은 세션에서 만드는 다른 지도 학습 데이터셋.
 
 ## 개발

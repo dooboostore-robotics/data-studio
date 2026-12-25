@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>data-studio</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* before the log-in only this file is sent: the colors of studio.css, copied */
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      background: #0c0f14; color: #d7e0ec; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header { height: 48px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid #1f2a3a; background: #0a0d12; font-weight: 700; letter-spacing: .3px; }
+    header span { color: #54d18c; }
+    main { flex: 1; display: grid; place-items: start center; padding: 12vh 16px 16px; }
+    form { width: 100%; max-width: 320px; padding: 20px; background: #121821; border: 1px solid #1f2a3a; border-radius: 6px; }
+    label { display: block; font-size: 15px; font-weight: 600; }
+    p { margin: 4px 0 16px; color: #7f8ea3; }
+    input, button { width: 100%; border: 1px solid #2a3850; border-radius: 5px; background: #1a2230; color: inherit; font: inherit; }
+    input { padding: 10px 0; text-align: center; font-size: 28px; font-variant-numeric: tabular-nums; letter-spacing: .3em; text-indent: .3em; }
+    button { margin-top: 10px; min-height: 44px; font-size: 15px; background: #1f6b43; border-color: #2f8a59; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #54d18c; outline-offset: 1px; }
+    #message { min-height: 1.4em; margin: 10px 0 0; color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <header>data-<span>studio</span></header>
+  <main>
+    <form id="form">
+      <label for="pin">PIN</label>
+      <p id="where"></p>
+      <input id="pin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus aria-describedby="message">
+      <button id="enter"></button>
+      <p id="message" role="alert"></p>
+    </form>
+  </main>
+  <script>
+    const ko = navigator.language.startsWith('ko'), say = (en, korean) => (ko ? korean : en);
+    document.documentElement.lang = say('en', 'ko');
+    document.getElementById('where').textContent = say('The 6 digits on the terminal that started data-studio', 'data-studio 를 켠 터미널에 나온 숫자 6 자리');
+    document.getElementById('enter').textContent = say('Enter', '들어가기');
+    const [form, pin, enter, message] = ['form', 'pin', 'enter', 'message'].map((id) => document.getElementById(id));
+    let busy = false;
+    function wait(seconds, why) {
+      busy = seconds > 0;
+      enter.disabled = busy;
+      message.textContent = busy ? say(`${why} Try again in ${seconds} s.`, `${why} ${seconds} 초 뒤에 다시 넣을 수 있다.`) : why;
+      if (busy) setTimeout(() => wait(seconds - 1, why), 1000);
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      busy = enter.disabled = true;
+      try {
+        const response = await fetch('/login', { method: 'POST', headers: { 'X-Srf-Pin': pin.value } });
+        if (response.ok) { location.reload(); return; }
+        pin.value = '';
+        pin.focus();
+        wait(Number(response.headers.get('Retry-After')), response.status === 429 ? say('Too many wrong PINs.', '틀린 PIN 이 여러 번 들어왔다.') : say('Wrong PIN.', 'PIN 이 다르다.'));
+      } catch {
+        wait(0, say('data-studio does not answer.', 'data-studio 에 연결할 수 없다.'));
+      }
+    });
+    pin.addEventListener('input', () => {
+      pin.value = pin.value.replace(/\D/g, '');
+      if (pin.value.length === 6) form.requestSubmit();
+    });
+  </script>
+</body>
+</html>

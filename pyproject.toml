@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "data-studio"
 version = "0.0.1"
-description = "Build and curate robot learning data — detection labels with model drafts today; imitation-learning episodes and supervised datasets next."
+description = "Build and curate robot learning data: detection labels with model drafts, imitation-learning episodes cut from recordings."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -32,4 +32,4 @@ Issues = "https://github.com/dooboostore-robotics/data-studio/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"data_studio.web" = ["*.html"]
+"data_studio.web" = ["*.html", "studio/*"]

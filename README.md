@@ -29,9 +29,13 @@ PYTHONPATH=src python3 -m data_studio export \
 
 `--all` also takes the draft. For the page in the picture see [Quick start](#quick-start).
 
+## Recordings into episodes
+
+`data-studio edit` opens srf recordings (`*.mcap`) like a video editor: cut them into episodes, mark success and failure, undo, and export a LeRobot dataset for imitation learning. The recording itself is never written. The page also fits a phone screen. How: [the editor](docs/editor.md).
+
 ## What is inside
 
-Build and curate robot learning data — detection labels with model drafts today; imitation-learning episodes and supervised datasets next.
+Build and curate robot learning data — detection labels with model drafts, and imitation-learning episodes cut from recordings.
 
 A model drafts the boxes, a person corrects them and marks the image reviewed, and the reviewed images are exported
 as a train / val / test dataset. It runs as a small local web app (Python standard library server, one HTML page).
@@ -200,19 +204,21 @@ data-studio export --session sessions/run_1 sessions/run_2 --out datasets/v1    
 
 ```text
 src/data_studio/
-├── cli.py            data-studio label | export
+├── cli.py            data-studio label | edit | export
 ├── classes.py        class files, matching drafter words to classes
 ├── labeling/         detection labeling: server (HTTP API), sessions, label geometry, export
+├── studio/           the editor: server, reading recordings, cuts, LeRobot export
 ├── drafters/         grounding_dino · yolo · http · sam
-└── web/labeler.html  the UI
-docs/                 architecture, session format, HTTP drafter protocol
+└── web/              labeler.html, studio/ (the built editor page)
+web/                  source of the editor page (TypeScript, only needed to change it)
+docs/                 architecture, the editor, session format, HTTP drafter protocol
 examples/             classes.json, a minimal session
 tests/                unittest, no extra dependencies
 ```
 
 ## Roadmap
 
-- Imitation-learning episodes: review, trim and annotate demonstrations; export in LeRobot format (e.g. for SmolVLA).
+- Detection labels straight from a recording; depth pictures and 3D views in the editor.
 - Other supervised-learning datasets built from the same sessions.
 
 ## Development
