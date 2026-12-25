@@ -33,6 +33,8 @@ PYTHONPATH=src python3 -m data_studio export \
 
 `data-studio edit` opens srf recordings (`*.mcap`) like a video editor: cut them into episodes, mark success and failure, undo, and export a LeRobot dataset for imitation learning. The recording itself is never written. The page also fits a phone screen. How: [the editor](docs/editor.md).
 
+![The editor: camera pictures, joint values, and a time line with one piece](docs/images/editor.png)
+
 ## What is inside
 
 Build and curate robot learning data — detection labels with model drafts, and imitation-learning episodes cut from recordings.

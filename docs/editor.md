@@ -4,6 +4,8 @@ English · [한국어](editor_KO.md)
 
 > **Summary**: Opens recordings (srf bags, `*.mcap`) in the browser like a video editor. You cut them into episodes, say which ones worked, and export those as a LeRobot dataset. The recording itself is never written.
 
+![A recording in the editor: the camera, the joint values, and a time line with one piece](images/editor.png)
+
 ## Start
 
 ```bash

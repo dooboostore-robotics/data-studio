@@ -33,6 +33,8 @@ PYTHONPATH=src python3 -m data_studio export \
 
 `data-studio edit` 는 srf 녹화 (`*.mcap`) 를 영상 편집기처럼 연다. 에피소드로 자르고, 성공과 실패를 표시하고, 되돌리고, 모방 학습용 LeRobot 데이터셋으로 내보낸다. 녹화 원본은 절대 고치지 않는다. 휴대폰 화면 크기에도 맞는다. 쓰는 법: [편집기](docs/editor_KO.md).
 
+![편집기: 카메라 사진, 관절 값, 토막 하나가 있는 시간 막대](docs/images/editor.png)
+
 ## 무엇이 들어 있나
 
 로봇 학습 데이터를 만들고 다듬는다 — 모델 초안이 붙는 검출 라벨과, 녹화에서 자른 모방 학습 에피소드.
