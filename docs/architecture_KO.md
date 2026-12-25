@@ -84,4 +84,4 @@ stateDiagram-v2
 | POST | `/api/label` · `/api/review` · `/api/restore` | 그림 한 장 저장 · 확인 표시 · 원래 라벨로 되돌리기 |
 | POST | `/api/import` · `/api/export` | 세션을 `--root` 로 복사 · 데이터셋 쓰기 |
 
-로그인은 없다. `--host` 로 따로 말하지 않으면 `127.0.0.1` 에서만 듣는다.
+로그인은 없다. `--host` 로 따로 말하지 않으면 `127.0.0.1` 에서만 듣는다. 다른 웹 페이지에서 온 요청은 거절하고 (`Host`, `Origin`), POST 는 JSON 만 받고, `--root` 밖은 열지 않는다.

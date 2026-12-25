@@ -127,7 +127,7 @@ Anything else is dropped rather than guessed. See [`examples/classes.json`](exam
 
 | Option | Environment | Default | Meaning |
 |---|---|---|---|
-| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | Folder of sessions to label (also editable in the UI) |
+| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | Folder of sessions to label (the UI can also open a folder below it) |
 | `--classes` | `DATA_STUDIO_CLASSES` | required | Class file (above) |
 | `--datasets` | `DATA_STUDIO_DATASETS` | `./datasets` | Where exports go: `<datasets>/<name>/{train,val,test}/labels.jsonl` |
 | `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | Address (`0.0.0.0` opens it to the network — there is no login) |

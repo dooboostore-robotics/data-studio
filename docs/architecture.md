@@ -81,4 +81,4 @@ No topics: data-studio does not know any robot. Its interfaces are the [session 
 | POST | `/api/label` · `/api/review` · `/api/restore` | Save one image · mark reviewed · original labels back |
 | POST | `/api/import` · `/api/export` | Copy a session into `--root` · write a dataset |
 
-There is no login: it listens on `127.0.0.1` unless `--host` says otherwise.
+There is no login: it listens on `127.0.0.1` unless `--host` says otherwise. Requests from another web page are refused (`Host`, `Origin`), POST takes JSON only, and nothing outside `--root` is opened.

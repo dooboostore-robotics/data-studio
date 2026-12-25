@@ -93,8 +93,12 @@ def session_dirs(root: Path, depth: int = 3, skip: Path | None = None):
 
 
 def resolve_root(text: str | None, default: Path) -> Path:
+    """The folder asked for: ``default`` or one below it. The page may not open the rest of the disk."""
     root = Path(text).expanduser() if text else default
-    return (root if root.is_absolute() else Path.cwd() / root).resolve()
+    root = (root if root.is_absolute() else Path.cwd() / root).resolve()
+    if not root.is_relative_to(default.resolve()):
+        raise ValueError(f"not below {default} (--root)")
+    return root
 
 
 def resolve_session(root: Path, text: str | None, import_from: Path | None = None) -> Path:
@@ -105,6 +109,8 @@ def resolve_session(root: Path, text: str | None, import_from: Path | None = Non
         candidates = [root / path, Path.cwd() / path, *root.glob(f"*/{path}"), *root.glob(f"*/*/{path}")]
         path = next((c for c in candidates if c.exists()), root / path)
     path = path.resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"not a session below {root}")
     if not path.is_dir():
         raise ValueError(f"not a folder: {path}")
     if import_from is not None and path.is_relative_to(import_from):

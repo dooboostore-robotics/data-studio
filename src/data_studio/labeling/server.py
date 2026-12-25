@@ -30,6 +30,7 @@ from data_studio.labeling.labels import StaticBox, apply_static_boxes, attach_fa
 from data_studio.labeling.sessions import (LABELS, import_session, list_sessions, read_labels, resolve_rel,
                                            resolve_root, resolve_session, restore_labels, session_images,
                                            write_labels)
+from data_studio.studio.login import own_page
 
 
 @dataclass
@@ -120,8 +121,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self):
         length = int(self.headers.get("Content-Length", "0") or 0)
+        if not self.headers.get("Content-Type", "").startswith("application/json"):  # a form of a stranger's page cannot say this
+            raise ValueError("a JSON body is needed")
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8") or "{}")
+
+    def _own_page(self) -> bool:
+        """In front of every address. False = already answered."""
+        if not own_page(self.headers):
+            self._send_json({"ok": False, "error": "wrong address"}, 403)
+            return False
+        return True
 
     def _root(self, text) -> Path:
         return resolve_root(text, self.server.root)
@@ -132,6 +142,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         config = self.server.config
         try:
+            if not self._own_page():
+                return
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
                 self._send_bytes(page(), "text/html; charset=utf-8")
@@ -199,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
         config = self.server.config
         drafters = self.server.drafters
         try:
+            if not self._own_page():
+                return
             path = urlparse(self.path).path
             body = self._body()
             if path == "/api/restore":  # back to the original's labels: images=[keys] or all=true

@@ -8,6 +8,7 @@ from email.parser import BytesParser
 from email.policy import default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from PIL import Image
@@ -149,10 +150,35 @@ class LabelerServerTest(WithDetectServer):
         self.assertEqual(exported["counts"], {"train": 1, "val": 0, "test": 0})
         self.assertEqual(exported["command"], f"train --data {self.tmp / 'datasets' / 'v1'}")
 
-    def test_outside_paths_are_refused(self):
-        from urllib.error import HTTPError
-        with self.assertRaises(HTTPError):
-            call(f"{self.url}/api/image?session=s1&path=../../etc/passwd")
+    def status(self, path, body=None, **headers):
+        headers = {name.replace("_", "-"): value for name, value in headers.items()}
+        try:
+            with urlopen(Request(self.url + path, None if body is None else json.dumps(body).encode(), headers), timeout=10) as response:
+                return response.status
+        except HTTPError as error:
+            return error.code
+
+    def test_only_what_is_below_the_root(self):
+        outside, inside = self.tmp / "private", self.root / "more"
+        for folder in (outside, inside / "s2"):
+            folder.mkdir(parents=True)
+            Image.new("RGB", (8, 8)).save(folder / "1.jpg")
+        (self.root / "link").symlink_to(outside)
+        self.assertEqual(self.status(f"/api/image?root={inside}&session=s2&path=1.jpg"), 200)
+        for query in ("session=s1&path=../../etc/passwd", f"session={outside}&path=1.jpg", "session=../private&path=1.jpg", "session=link&path=1.jpg",
+                      f"root={self.tmp}&session=private&path=1.jpg", f"root={outside}&session=.&path=1.jpg"):
+            self.assertEqual(self.status(f"/api/image?{query}"), 400, query)
+        for root in (self.tmp, "/"):
+            self.assertEqual(self.status(f"/api/sessions?root={root}"), 400)
+
+    def test_strangers_pages_are_refused(self):
+        body = {"session": "s1", "image": "01_a/rs_color/0001.jpg", "objects": []}
+        json_type = {"Content_Type": "application/json"}
+        self.assertEqual(self.status("/api/sessions", Host="evil.example"), 403)
+        self.assertEqual(self.status("/api/label", body, Origin="http://evil.example", **json_type), 403)
+        self.assertGreaterEqual(self.status("/api/label", body, Content_Type="text/plain"), 400)
+        self.assertFalse((self.root / "s1" / "labels.jsonl").exists())
+        self.assertEqual(self.status("/api/label", body, Origin=self.url, **json_type), 200)
 
 
 if __name__ == "__main__":

@@ -127,7 +127,7 @@ bottle/plastic
 
 | 옵션 | 환경 변수 | 기본값 | 의미 |
 |---|---|---|---|
-| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | 라벨링할 세션 폴더(UI 에서도 바꿀 수 있음) |
+| `--root` | `DATA_STUDIO_ROOT` | `./sessions` | 라벨링할 세션 폴더(UI 에서 그 아래 폴더를 열 수도 있음) |
 | `--classes` | `DATA_STUDIO_CLASSES` | 필수 | 클래스 파일(위) |
 | `--datasets` | `DATA_STUDIO_DATASETS` | `./datasets` | 내보낼 곳: `<datasets>/<name>/{train,val,test}/labels.jsonl` |
 | `--host` · `--port` | `DATA_STUDIO_HOST` · `DATA_STUDIO_PORT` | `127.0.0.1` · `7860` | 주소(`0.0.0.0` 은 네트워크에 연다 — 로그인이 없다) |
