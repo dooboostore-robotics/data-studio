@@ -1,5 +1,5 @@
 // <piece-panel>: what is known about the picked piece. Says 'judge' { result } and 'task' { task }.
-import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
+import { elementDefine, emitCustomEvent, eventChangeDelegateLight, eventClickDelegateLight, matchedElement, onConnectedBodyLight, query, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
 import { LANG_CHANGED } from '../StudioAppBody.ts';
 import type { Episode } from '../utils/cuts.ts';
 import { clock } from '../utils/clock.ts';
@@ -58,7 +58,7 @@ export default (w: Window & typeof globalThis) => {
 
     @eventClickDelegateLight('[data-result]')
     @emitCustomEvent('judge')
-    onJudge(event: Event) { return { result: (event.target as HTMLElement).dataset.result || null }; }
+    onJudge(@matchedElement button: HTMLElement) { return { result: button.dataset.result || null }; }
 
     @eventChangeDelegateLight('input')
     @emitCustomEvent('task')

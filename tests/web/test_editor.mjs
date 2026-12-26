@@ -83,6 +83,13 @@ test('cutting, judging, undo and saving by hand', async () => {
     await page.key('z', { ctrl: true, shift: true });
     assert.equal((await pieces()).length, 3);
 
+    // a press on the words of a button, which are elements of their own, is a press on the button
+    for (const [result, state] of [['success', 'success'], ['failure', 'failure']]) {
+      await page.mouse(JSON.parse(await page.evaluate(`JSON.stringify((({ x, y, width, height }) => [x + width / 2, y + height / 2])([...document.querySelectorAll('[data-result=${result}] *')].find((n) => n.getClientRects().length).getBoundingClientRect()))`)));
+      assert.ok((await pieces()).some((one) => one[2] === state), result);
+      await page.key('z', { ctrl: true });
+    }
+
     // the end of the picked piece, pulled over its neighbour: stays; pulled back: moves
     await page.key('z', { ctrl: true });
     const [x, y, width] = JSON.parse(await page.evaluate(CANVAS)), at = (s) => x + (s / 40) * width;
