@@ -1,4 +1,4 @@
-extends: default.yaml
+extends: ./default.yaml
 translation:
   "data-studio.api.less_than_20_gb_left": "디스크에 20 GB 도 안 남았다: 내보내지 않는다"
   "data-studio.api.less_than_20_gb_left_2": "디스크에 20 GB 도 안 남았다: 사진을 더 풀지 않는다"
