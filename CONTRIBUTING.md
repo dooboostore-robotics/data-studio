@@ -31,7 +31,7 @@ the model libraries).
 - `src/data_studio/studio/` — the editor for recordings: HTTP API (`api.py`), PIN (`login.py`), reading srf bags
   (`bag.py`, `pictures.py`), cuts (`project.py`), LeRobot export (`export.py`, `to_lerobot.py`).
 - `artifacts/web/` — both pages, TypeScript: `src/pages/` (`HomePage`, `LabelerPage`, `EditorPage`), `src/components/`, `src/utils/`; `assets/` is copied as it is.
-  `artifacts/lang/` — their texts, one YAML file per language. After a change run `artifacts/web/build.sh` and commit `artifacts/web/dist/` with it.
+  `configs/lang/` — their texts, one YAML file per language. After a change run `artifacts/web/build.sh` and commit `artifacts/web/dist/` with it.
   See [the page](docs/editor.md#the-page). `src/data_studio/server.py` is the one web server, `page.py` finds the built pages.
 
 New kinds of data get their own subpackage next to `labeling/`.

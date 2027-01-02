@@ -1,4 +1,4 @@
-"""artifacts/web/dist is built with Node but kept in the repository: what is kept must be what src, assets and artifacts/lang say. Needs no Node."""
+"""artifacts/web/dist is built with Node but kept in the repository: what is kept must be what src, assets and configs/lang say. Needs no Node."""
 import hashlib
 import json
 import re
@@ -23,7 +23,7 @@ def digest(found):
 class BuiltTest(unittest.TestCase):
     def test_built_from_these_sources(self):
         note = json.loads((WEB / "dist" / "build.json").read_text())
-        for part, folder in (("src", WEB / "src"), ("assets", WEB / "assets"), ("lang", WEB.parent / "lang")):
+        for part, folder in (("src", WEB / "src"), ("assets", WEB / "assets"), ("lang", HERE / "configs" / "lang")):
             self.assertEqual(note[part], digest(files(folder)), f"{folder.relative_to(HERE)} changed: run artifacts/web/build.sh")
         self.assertEqual(note["build"], digest([("build.mjs", WEB / "build.mjs")]), "artifacts/web/build.mjs changed: run artifacts/web/build.sh")
         self.assertEqual(note["dist"], digest(files(WEB / "dist", ["build.json"])), "dist was not made by artifacts/web/build.sh")

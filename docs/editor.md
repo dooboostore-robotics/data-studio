@@ -74,7 +74,7 @@ Not there yet: depth pictures in the dataset, other robots than a 4-joint arm on
 
 ## The page
 
-`artifacts/web` holds this page and the one of the labeler. `src` is TypeScript with [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component). The texts are in `artifacts/lang`, one YAML file per language. The built pages are in the repository (`artifacts/web/dist`), so running data-studio needs no Node. To change it:
+`artifacts/web` holds this page and the one of the labeler. `src` is TypeScript with [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component). The texts are in `configs/lang`, one YAML file per language. The built pages are in the repository (`artifacts/web/dist`), so running data-studio needs no Node. To change it:
 
 ```bash
 git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-develop/packages   # next to data-studio

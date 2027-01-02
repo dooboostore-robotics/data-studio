@@ -1,4 +1,4 @@
-// The texts of the pages: artifacts/lang/*.yaml, brought together by build.mjs. The code holds keys. StudioAppBody chooses the language. The same as in srf-viz
+// The texts of the pages: configs/lang/*.yaml, brought together by build.mjs. The code holds keys. StudioAppBody chooses the language. The same as in srf-viz
 let tables: Record<string, Record<string, string>> = { en: {} };  // language → key → text
 try {
   tables = await (await fetch('/lang.json')).json();

@@ -215,7 +215,7 @@ src/data_studio/
 ├── page.py           빌드한 화면을 내준다
 └── drafters/         grounding_dino · yolo · http · sam
 artifacts/web/        화면: src 와 assets (TypeScript, 고칠 때만 필요), dist (빌드한 것)
-artifacts/lang/       화면의 글, 언어마다 YAML 파일 하나
+configs/lang/       화면의 글, 언어마다 YAML 파일 하나
 docs/                 구조, 편집기, 세션 형식, HTTP 초안 모델 프로토콜
 examples/             classes.json, 최소 세션
 tests/                unittest, 추가 의존성 없음

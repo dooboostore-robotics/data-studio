@@ -215,7 +215,7 @@ src/data_studio/
 ├── page.py           hands out the built pages
 └── drafters/         grounding_dino · yolo · http · sam
 artifacts/web/        the pages: src and assets (TypeScript, only needed to change them), dist (built)
-artifacts/lang/       their texts, one YAML file per language
+configs/lang/       their texts, one YAML file per language
 docs/                 architecture, the editor, session format, HTTP drafter protocol
 examples/             classes.json, a minimal session
 tests/                unittest, no extra dependencies

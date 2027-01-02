@@ -13,6 +13,7 @@ history, and became a stand-alone tool.
 
 ### Changed
 
+- The texts are in `configs/lang/` (were in `artifacts/lang/`).
 - One server, one address: `data-studio serve --sessions … --classes … --recordings …` replaces `label` and `edit` (`--root` is now
   `--sessions` or `--recordings`, `DATA_STUDIO_ROOT` is `DATA_STUDIO_SESSIONS`). `/` is a front door with a button for each page. The PIN for
   other devices now guards the labeler too.

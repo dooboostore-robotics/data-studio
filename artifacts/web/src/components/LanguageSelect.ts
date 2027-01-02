@@ -1,4 +1,4 @@
-// <language-select>: the language of the page, one choice for every file in artifacts/lang
+// <language-select>: the language of the page, one choice for every file in configs/lang
 import { elementDefine, eventChangeDelegateLight, onConnectedBodyLight, subscribeSwcAppMessageBehaviorConnectedDone } from '@dooboostore/simple-web-component';
 import { LANG_CHANGED, type StudioAppBody } from '../StudioAppBody.ts';
 import { language, languages } from '../utils/i18n.ts';

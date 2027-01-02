@@ -74,7 +74,7 @@ data-studio export --format lerobot --root ./recordings --camera camera/color/im
 
 ## 화면 코드
 
-`artifacts/web` 에 이 화면과 라벨러 화면이 같이 있다. `src` 는 [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component) 를 쓴 TypeScript 다. 글은 `artifacts/lang` 에 언어마다 YAML 파일 하나로 있다. 빌드한 화면이 저장소에 (`artifacts/web/dist`) 있어서, 쓰기만 할 때는 Node 가 필요 없다. 고치려면:
+`artifacts/web` 에 이 화면과 라벨러 화면이 같이 있다. `src` 는 [Simple Web Component](https://github.com/dooboostore-develop/packages/tree/main/%40dooboostore/simple-web-component) 를 쓴 TypeScript 다. 글은 `configs/lang` 에 언어마다 YAML 파일 하나로 있다. 빌드한 화면이 저장소에 (`artifacts/web/dist`) 있어서, 쓰기만 할 때는 Node 가 필요 없다. 고치려면:
 
 ```bash
 git clone https://github.com/dooboostore-develop/packages.git ../dooboostore-develop/packages   # data-studio 옆에

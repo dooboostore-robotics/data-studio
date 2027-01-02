@@ -2,7 +2,7 @@
 //   src/<page>.html  → dist/<page>.html, with the line that loads app.js: index = the editor, labeler
 //   src/index.ts     → dist/app.js, with everything the pages use, SWC too
 //   assets/*         → dist/*, as they are
-//   ../lang/*.yaml   → dist/lang.json, { language: { key: text } }
+//   ../../configs/lang/*.yaml → dist/lang.json, { language: { key: text } }
 import * as esbuild from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url)), src = join(here, 'src'), assets = join(here, 'assets'), lang = join(here, '../lang');
+const here = dirname(fileURLToPath(import.meta.url)), src = join(here, 'src'), assets = join(here, 'assets'), lang = join(here, '../../configs/lang');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
 const packages = resolve(here, '../../../dooboostore-develop/packages');
 
